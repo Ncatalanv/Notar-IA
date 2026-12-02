@@ -18,7 +18,10 @@ class MainActivity : ComponentActivity() {
             NotariaTheme {
                 AppNavigation(
                     usuarioRepository = app.usuarioRepository,
-                    sessionManager = app.sessionManager
+                    sessionManager = app.sessionManager,
+                    notariaRepository = app.notariaRepository,
+                    tramiteRepository = app.tramiteRepository,
+                    chatbotRepository = app.chatbotRepository
                 )
             }
         }

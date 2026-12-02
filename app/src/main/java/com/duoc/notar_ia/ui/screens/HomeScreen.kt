@@ -27,6 +27,7 @@ private data class Tramite(
 fun HomeScreen(
     onTramiteClick: (String) -> Unit = {},
     onVerNotarias: () -> Unit = {},
+    onVerMisTramites: () -> Unit = {},
     onNavegar: (String) -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
@@ -203,6 +204,65 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+
+            Text(
+                "Tus trámites",
+                color = Dorado,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 18.dp)
+                    .clickable { onVerMisTramites() },
+                shape = RoundedCornerShape(5.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = GrisMedio
+                ),
+                elevation = CardDefaults.cardElevation(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .background(
+                                Color.Black,
+                                RoundedCornerShape(6.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("▤", color = Dorado, fontSize = 34.sp)
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Ver mis trámites",
+                            color = TextoClaro,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Text(
+                            "Consulta el estado de tus solicitudes",
+                            color = TextoClaro,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
 
             Text(
                 "Notarías cercanas",

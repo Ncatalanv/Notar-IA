@@ -2,26 +2,82 @@ package com.duoc.notar_ia.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.remote.dto.NotariaDto
+import com.duoc.notar_ia.ui.common.PantallaCargando
+import com.duoc.notar_ia.ui.common.PantallaError
+import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.viewmodel.DetalleNotariaViewModel
 
 @Composable
 fun DetalleNotariaScreen(
-    nombre: String = "Notaría Central",
+    viewModel: DetalleNotariaViewModel,
     onSeleccionar: () -> Unit = {},
     onVolver: () -> Unit = {}
 ) {
+    val estado by viewModel.uiState.collectAsState()
+
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(20.dp)
     ) {
-        Text("NOTAR-IA", color = Dorado)
-        Spacer(Modifier.height(28.dp))
-        Text(nombre, color = Dorado, fontSize = 27.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onVolver) {
+                Text(text = "‹ Volver", color = Dorado, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text("NOTAR-IA", color = Dorado)
+            Spacer(modifier = Modifier.weight(1f))
+            Box(modifier = Modifier.size(64.dp))
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (val actual = estado) {
+                is UiState.Loading -> PantallaCargando()
+
+                is UiState.Error -> PantallaError(
+                    mensaje = actual.mensaje,
+                    onReintentar = viewModel::cargar
+                )
+
+                is UiState.Success -> DetalleNotariaContenido(
+                    notaria = actual.data,
+                    onSeleccionar = onSeleccionar,
+                    onVolver = onVolver
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetalleNotariaContenido(
+    notaria: NotariaDto,
+    onSeleccionar: () -> Unit,
+    onVolver: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(notaria.nombre, color = Dorado, fontSize = 27.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(notaria.comuna, color = TextoClaro, fontSize = 14.sp)
 
         Spacer(Modifier.height(20.dp))
         Card(
@@ -38,15 +94,18 @@ fun DetalleNotariaScreen(
 
                 Spacer(Modifier.height(18.dp))
                 Text("Dirección", color = Dorado)
-                Text("Por confirmar", color = TextoClaro)
+                Text(
+                    "${notaria.direccion}, ${notaria.comuna}",
+                    color = TextoClaro
+                )
 
                 Spacer(Modifier.height(12.dp))
                 Text("Horario", color = Dorado)
-                Text("Consultar disponibilidad", color = TextoClaro)
+                Text(notaria.horario ?: "No informado", color = TextoClaro)
 
                 Spacer(Modifier.height(12.dp))
                 Text("Contacto", color = Dorado)
-                Text("Por confirmar", color = TextoClaro)
+                Text(notaria.contacto ?: "No informado", color = TextoClaro)
             }
         }
 

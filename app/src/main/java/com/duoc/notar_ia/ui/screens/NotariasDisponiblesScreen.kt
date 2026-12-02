@@ -3,26 +3,28 @@ package com.duoc.notar_ia.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.ui.common.PantallaCargando
+import com.duoc.notar_ia.ui.common.PantallaError
+import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.viewmodel.NotariasViewModel
 
 @Composable
 fun NotariasDisponiblesScreen(
-    onSeleccionar: (String) -> Unit = {},
-            onVolver: () -> Unit = {}
+    viewModel: NotariasViewModel,
+    onSeleccionar: (Int) -> Unit = {},
+    onVolver: () -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
-
-    val notarias = listOf(
-        "Notaría Central — Santiago Centro",
-        "Notaría Providencia — Providencia",
-        "Notaría Las Condes — Las Condes"
-    )
+    val estado by viewModel.uiState.collectAsState()
 
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(16.dp)
@@ -61,27 +63,81 @@ fun NotariasDisponiblesScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        notarias.filter { it.contains(busqueda, ignoreCase = true) }
-            .forEach { notaria ->
-                Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                        .clickable { onSeleccionar(notaria) },
-                    colors = CardDefaults.cardColors(containerColor = GrisMedio)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("⌖", color = Dorado, fontSize = 25.sp)
-                        Text(notaria, color = TextoClaro, fontSize = 16.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Consultar información →", color = Dorado, fontSize = 12.sp)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (val actual = estado) {
+                is UiState.Loading -> PantallaCargando()
+
+                is UiState.Error -> PantallaError(
+                    mensaje = actual.mensaje,
+                    onReintentar = viewModel::cargar
+                )
+
+                is UiState.Success -> {
+                    val filtradas = actual.data.filter { notaria ->
+                        notaria.nombre.contains(busqueda, ignoreCase = true) ||
+                                notaria.comuna.contains(busqueda, ignoreCase = true) ||
+                                notaria.direccion.contains(busqueda, ignoreCase = true)
+                    }
+
+                    if (filtradas.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (actual.data.isEmpty()) {
+                                    "No hay notarías registradas."
+                                } else {
+                                    "No se encontraron notarías con ese criterio."
+                                },
+                                color = TextoClaro
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            filtradas.forEach { notaria ->
+                                Card(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp)
+                                        .clickable { onSeleccionar(notaria.id) },
+                                    colors = CardDefaults.cardColors(containerColor = GrisMedio)
+                                ) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Text("⌖", color = Dorado, fontSize = 25.sp)
+                                        Text(
+                                            "${notaria.nombre} — ${notaria.comuna}",
+                                            color = TextoClaro,
+                                            fontSize = 16.sp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            notaria.direccion,
+                                            color = TextoClaro,
+                                            fontSize = 12.sp
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            "Consultar información →",
+                                            color = Dorado,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
+        }
 
         Spacer(Modifier.height(10.dp))
         Text(
-            "Listado de ejemplo. Verifica los datos y horarios reales antes de acudir.",
+            "Consulta la dirección y los horarios antes de acudir.",
             color = TextoClaro,
             fontSize = 11.sp
         )

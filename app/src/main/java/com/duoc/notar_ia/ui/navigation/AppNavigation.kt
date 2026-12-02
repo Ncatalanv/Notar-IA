@@ -4,15 +4,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.duoc.notar_ia.repository.ChatbotRepository
+import com.duoc.notar_ia.repository.NotariaRepository
+import com.duoc.notar_ia.repository.TramiteRepository
 import com.duoc.notar_ia.repository.UsuarioRepository
 import com.duoc.notar_ia.ui.screens.AntecedentesLegalesScreen
 import com.duoc.notar_ia.ui.screens.CargarDocumentoScreen
 import com.duoc.notar_ia.ui.screens.ChatbotConversacionScreen
 import com.duoc.notar_ia.ui.screens.CrearTramiteAsistenteScreen
 import com.duoc.notar_ia.ui.screens.DetalleNotariaScreen
+import com.duoc.notar_ia.ui.screens.DetalleTramiteScreen
 import com.duoc.notar_ia.ui.screens.FaceCaptureScreen
 import com.duoc.notar_ia.ui.screens.HomeScreen
 import com.duoc.notar_ia.ui.screens.LoginScreen
@@ -23,7 +29,13 @@ import com.duoc.notar_ia.ui.screens.PerfilScreen
 import com.duoc.notar_ia.ui.screens.RegistroScreen
 import com.duoc.notar_ia.ui.screens.TipoFirmaMetodoScreen
 import com.duoc.notar_ia.utils.SessionManager
+import com.duoc.notar_ia.viewmodel.ChatbotViewModelFactory
+import com.duoc.notar_ia.viewmodel.DetalleNotariaViewModelFactory
+import com.duoc.notar_ia.viewmodel.DetalleTramiteViewModelFactory
 import com.duoc.notar_ia.viewmodel.LoginViewModelFactory
+import com.duoc.notar_ia.viewmodel.MisTramitesViewModelFactory
+import com.duoc.notar_ia.viewmodel.NotariasViewModelFactory
+import com.duoc.notar_ia.viewmodel.PerfilViewModelFactory
 import com.duoc.notar_ia.viewmodel.RegistroViewModelFactory
 
 object Routes {
@@ -38,17 +50,22 @@ object Routes {
     const val PAGO_IDENTIDAD = "pago_identidad"
     const val FACE_CAPTURE = "face_capture"
     const val NOTARIAS_DISPONIBLES = "notarias_disponibles"
-    const val DETALLE_NOTARIA = "detalle_notaria/{nombre}"
+    const val DETALLE_NOTARIA = "detalle_notaria/{id}"
     const val MIS_TRAMITES = "mis_tramites"
+    const val DETALLE_TRAMITE = "detalle_tramite/{id}"
     const val CHATBOT = "chatbot"
 
-    fun detalleNotaria(nombre: String) = "detalle_notaria/$nombre"
+    fun detalleNotaria(id: Int) = "detalle_notaria/$id"
+    fun detalleTramite(id: Int) = "detalle_tramite/$id"
 }
 
 @Composable
 fun AppNavigation(
     usuarioRepository: UsuarioRepository,
-    sessionManager: SessionManager
+    sessionManager: SessionManager,
+    notariaRepository: NotariaRepository,
+    tramiteRepository: TramiteRepository,
+    chatbotRepository: ChatbotRepository
 ) {
     val navController = rememberNavController()
 
@@ -83,6 +100,7 @@ fun AppNavigation(
             HomeScreen(
                 onTramiteClick = { navController.navigate(Routes.CREAR_TRAMITE) },
                 onVerNotarias = { navController.navigate(Routes.NOTARIAS_DISPONIBLES) },
+                onVerMisTramites = { navController.navigate(Routes.MIS_TRAMITES) },
                 onNavegar = { destino ->
                     when (destino) {
                         "Inicio" -> navController.navigate(Routes.HOME) {
@@ -100,9 +118,10 @@ fun AppNavigation(
 
         composable(Routes.PERFIL) {
             PerfilScreen(
-                nombre = sessionManager.getUserName(),
-                correo = sessionManager.getUserEmail(),
-                onEditarPerfil = { /* TODO: editar perfil */ },
+                viewModel = viewModel(
+                    factory = PerfilViewModelFactory(usuarioRepository, sessionManager)
+                ),
+                onEditarPerfil = { /* Endpoint de actualización no disponible todavía */ },
                 onCerrarSesion = {
                     sessionManager.clearSession()
                     navController.navigate(Routes.LOGIN) {
@@ -170,17 +189,25 @@ fun AppNavigation(
 
         composable(Routes.NOTARIAS_DISPONIBLES) {
             NotariasDisponiblesScreen(
-                onSeleccionar = { nombre ->
-                    navController.navigate(Routes.detalleNotaria(nombre))
+                viewModel = viewModel(
+                    factory = NotariasViewModelFactory(notariaRepository)
+                ),
+                onSeleccionar = { id ->
+                    navController.navigate(Routes.detalleNotaria(id))
                 },
-                onVolver = {navController.popBackStack()}
+                onVolver = { navController.popBackStack() }
             )
         }
 
-        composable(Routes.DETALLE_NOTARIA) { backStackEntry ->
-            val nombre = backStackEntry.arguments?.getString("nombre") ?: "Notaría"
+        composable(
+            route = Routes.DETALLE_NOTARIA,
+            arguments = listOf(navArgument("id") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getInt("id") ?: 0
             DetalleNotariaScreen(
-                nombre = nombre,
+                viewModel = viewModel(
+                    factory = DetalleNotariaViewModelFactory(notariaRepository, id)
+                ),
                 onSeleccionar = { navController.popBackStack() },
                 onVolver = { navController.popBackStack() }
             )
@@ -188,12 +215,34 @@ fun AppNavigation(
 
         composable(Routes.MIS_TRAMITES) {
             MisTramitesScreen(
-                onAbrir = { /* TODO: abrir detalle del trámite */ }
+                viewModel = viewModel(
+                    factory = MisTramitesViewModelFactory(tramiteRepository)
+                ),
+                onAbrir = { id -> navController.navigate(Routes.detalleTramite(id)) },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Routes.DETALLE_TRAMITE,
+            arguments = listOf(navArgument("id") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getInt("id") ?: 0
+            DetalleTramiteScreen(
+                viewModel = viewModel(
+                    factory = DetalleTramiteViewModelFactory(tramiteRepository, id)
+                ),
+                onVolver = { navController.popBackStack() }
             )
         }
 
         composable(Routes.CHATBOT) {
-            ChatbotConversacionScreen()
+            ChatbotConversacionScreen(
+                viewModel = viewModel(
+                    factory = ChatbotViewModelFactory(chatbotRepository)
+                ),
+                onVolver = { navController.popBackStack() }
+            )
         }
     }
 }

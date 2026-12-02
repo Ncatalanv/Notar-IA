@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -19,12 +20,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,19 +39,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.Dorado
 import com.duoc.notar_ia.ui.theme.FondoOscuro
 import com.duoc.notar_ia.ui.theme.GrisMedio
 import com.duoc.notar_ia.ui.theme.TextoClaro
+import com.duoc.notar_ia.viewmodel.PerfilViewModel
 
 @Composable
 fun PerfilScreen(
-    nombre: String = "Usuario Notar-IA",
-    correo: String = "usuario@ejemplo.cl",
+    viewModel: PerfilViewModel,
     onEditarPerfil: () -> Unit = {},
     onCerrarSesion: () -> Unit = {},
     onVolver: () -> Unit = {}
 ) {
+    val estado by viewModel.uiState.collectAsState()
+    val usuario = when (val actual = estado) {
+        is UiState.Success -> actual.data
+        else -> null
+    }
+
+    val nombre = usuario?.nombre
+        ?: viewModel.nombreSesion.ifBlank { "Usuario Notar-IA" }
+    val correo = usuario?.correo
+        ?: viewModel.correoSesion.ifBlank { "usuario@ejemplo.cl" }
+
     var mostrarConfirmacion by remember {
         mutableStateOf(false)
     }
@@ -95,6 +110,40 @@ fun PerfilScreen(
             }
 
             Spacer(modifier = Modifier.height(28.dp))
+
+            // Estado de la consulta a /me
+            when (val actual = estado) {
+                is UiState.Loading -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            color = Dorado,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Actualizando datos...",
+                            color = TextoClaro,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                is UiState.Error -> {
+                    Text(
+                        text = actual.mensaje,
+                        color = Color(0xFFE57373),
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    TextButton(onClick = viewModel::cargar) {
+                        Text("Reintentar", color = Dorado)
+                    }
+                }
+
+                is UiState.Success -> Unit
+            }
 
             // Avatar del usuario
             Box(
@@ -197,20 +246,23 @@ fun PerfilScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Opción para editar el perfil
+            // Edición de perfil disponible en una próxima versión
             Button(
                 onClick = onEditarPerfil,
+                enabled = false,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Dorado,
-                    contentColor = FondoOscuro
+                    contentColor = FondoOscuro,
+                    disabledContainerColor = Color(0xFF3A3529),
+                    disabledContentColor = Color.Gray
                 )
             ) {
                 Text(
-                    text = "✎  Editar perfil",
+                    text = "✎  Editar perfil (próximamente)",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

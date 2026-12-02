@@ -76,13 +76,20 @@ app/src/main/
 │   │   ├── dto/                            # Modelos de respuesta (UsuarioDto, TramiteDto, ...)
 │   │   ├── dto/requests/                   # DTOs de petición (SignupRequest, ...)
 │   │   └── dto/responses/                  # LoginResponse, SignupResponse
-│   ├── repository/UsuarioRepository.kt     # Registro, login y usuario actual contra Xano
+│   ├── repository/
+│   │   ├── UsuarioRepository.kt            # Registro, login y usuario actual contra Xano
+│   │   ├── NotariaRepository.kt            # Listado y detalle de notarías
+│   │   ├── TramiteRepository.kt            # Listado y detalle de trámites
+│   │   ├── ChatbotRepository.kt            # Historial y envío de mensajes
+│   │   └── ApiCall.kt                      # Wrapper de llamadas a la API
 │   ├── utils/
 │   │   ├── SessionManager.kt               # JWT + datos de sesión (SharedPreferences)
+│   │   ├── Formato.kt                      # Formato de precios (CLP)
 │   │   └── HashUtil.kt                     # Utilidad de hash local (estructura heredada)
 │   ├── model/                              # Entidades/DAO Room y estados de UI
-│   ├── viewmodel/                          # LoginViewModel, RegistroViewModel + factories
+│   ├── viewmodel/                          # Login, Registro, Notarías, Trámites, Chatbot y Perfil
 │   └── ui/
+│       ├── common/                         # UiState, mensajes de error y estados de pantalla
 │       ├── navigation/AppNavigation.kt     # Rutas y grafo de navegación
 │       ├── screens/                        # Pantallas Compose
 │       └── theme/                          # Colores, tipografía y tema (dorado/oscuro)
@@ -166,10 +173,27 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `antecedentes_legales` | `AntecedentesLegalesScreen` | Declaración de antecedentes |
 | `pago_identidad` | `PagoIdentidadScreen` | Pago y verificación facial |
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
-| `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo de notarías |
-| `detalle_notaria/{nombre}` | `DetalleNotariaScreen` | Detalle de la notaría elegida |
-| `mis_tramites` | `MisTramitesScreen` | Seguimiento de trámites |
-| `chatbot` | `ChatbotConversacionScreen` | Asistente virtual |
+| `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo real de notarías (`GET /listar_notarias`) |
+| `detalle_notaria/{id}` | `DetalleNotariaScreen` | Detalle real de la notaría (`GET /obtener_notaria/{id}`) |
+| `mis_tramites` | `MisTramitesScreen` | Trámites del usuario (`GET /listar_tramites`) |
+| `detalle_tramite/{id}` | `DetalleTramiteScreen` | Detalle del trámite (`GET /obtener_tramite/{id}`) |
+| `chatbot` | `ChatbotConversacionScreen` | Historial y envío de mensajes (`GET /listar_mensajes`, `POST /enviar_mensaje`) |
+
+### Pantallas conectadas a Xano (Fase 1)
+
+| Pantalla | Endpoint | Estado |
+|---|---|---|
+| Login / Registro | `POST /login`, `POST /signup` | Sí |
+| Perfil | `GET /me` | Sí |
+| Notarías disponibles | `GET /listar_notarias` | Sí |
+| Detalle notaría | `GET /obtener_notaria/{id}` | Sí |
+| Mis trámites | `GET /listar_tramites` | Sí |
+| Detalle trámite | `GET /obtener_tramite/{id}` | Sí |
+| Chatbot | `GET /listar_mensajes` + `POST /enviar_mensaje` | Sí |
+
+Todas las pantallas anteriores manejan estados de **carga**, **error con reintento**, **lista vacía** y **datos reales**.
+
+> Crear trámite, firma, antecedentes, pago, verificación y carga de documentos quedan para la siguiente fase del MVP.
 
 ---
 
@@ -214,10 +238,13 @@ Las dependencias para pruebas ya están configuradas en `build.gradle.kts` (`jun
 
 Se implementaron **7 pruebas unitarias** en `app/src/test/java/com/duoc/notar_ia/NotariaUnitTest.kt`:
 
-1. `hashContrasenaEsConsistente()` — el hash de `HashUtil` es determinista con la misma sal.
-2. `hashCambiaCuandoCambiaLaSal()` — sales distintas producen hashes distintos.
-3. `formularioLoginValidoSinErrores()` — `LoginUiState.formularioValido` es `true` sin errores.
-4. `formularioLoginInvalidoConError()` — `formularioValido` es `false` cuando hay error de correo.
+1. `formularioRegistroValidoCuandoNoHayErrores()` — el formulario de registro es válido sin errores.
+2. `formularioRegistroInvalidoCuandoHayError()` — el formulario de registro es inválido si hay errores.
+3. `hashContrasenaEsConsistente()` — el hash de `HashUtil` es determinista con la misma sal.
+4. `hashCambiaCuandoCambiaLaSal()` — sales distintas producen hashes distintos.
+5. `hashNoContieneLaContrasenaOriginal()` — el hash no expone la contraseña en texto plano.
+6. `formularioLoginValidoSinErrores()` — `LoginUiState.formularioValido` es `true` sin errores.
+7. `formularioLoginInvalidoConError()` — `formularioValido` es `false` cuando hay error de correo.
 
 Para ejecutarlas:
 
@@ -242,11 +269,11 @@ Para ejecutarlas:
 
 | Requisito | Estado | Detalle                               |
 |---|--------|---------------------------------------|
-| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints en Xano                  |
+| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints en Xano; 7 pantallas conectadas en Fase 1 |
 | 2 recursos nativos (cámara, GPS, archivos o notificaciones) | Sí     | Cámara + selector de archivos         |
 | Pruebas unitarias (al menos 2) | Sí     | 7 pruebas en `NotariaUnitTest.kt`     |
-| Generación de APK firmado (release) | No     | Falta generar el APK firmado          |
-| Repositorio GIT actualizado | Sí     | Commit y push realizados              |
-| Tablero Trello actualizado | Sí     | Falta marcar tarjetas                 |
+| Generación de APK firmado (release) | Parcial | Generado en otro equipo; falta verificarlo en este repositorio |
+| Repositorio GIT actualizado | Sí     | Commit y push de la Fase 1            |
+| Tablero Trello actualizado | Pendiente | Debe confirmarse en el tablero     |
 | Documentación técnica en README | Sí     | Este documento                        |
-| APK con ícono personalizado | Sí     | Ícono corregido; falta el APK release |
+| APK con ícono personalizado | Sí     | Ícono `ic_launcher` verificado en recursos |
