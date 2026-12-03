@@ -244,10 +244,14 @@ private fun urlSimulada(nombreArchivo: String): String {
     return "https://simulado.notar-ia.local/documentos/$nombreCodificado"
 }
 
+/**
+ * Xano solo acepta "pdf" o "imagen" en el documento. Mientras no existe
+ * una subida real, cualquier nombre sin extensión se guarda como "pdf"
+ * para poder probar el flujo completo.
+ */
 private fun tipoDocumento(nombreArchivo: String): String {
     return when (nombreArchivo.substringAfterLast('.', "").lowercase()) {
-        "pdf" -> "pdf"
         "jpg", "jpeg", "png", "webp", "heic" -> "imagen"
-        else -> "documento"
+        else -> "pdf"
     }
 }
