@@ -1,17 +1,23 @@
 package com.duoc.notar_ia.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.R
 import com.duoc.notar_ia.ui.common.EstadoHorarioBadge
 import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
@@ -117,11 +123,43 @@ fun NotariasDisponiblesScreen(
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
+                                            Image(
+                                                painter = painterResource(R.drawable.logo_notar_ia),
+                                                contentDescription = "Logo de Notar-IA",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(56.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    notaria.nombre,
+                                                    color = TextoClaro,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+
+                                                Spacer(Modifier.height(4.dp))
+                                                Text(
+                                                    formatearUbicacion(
+                                                        notaria.direccion,
+                                                        notaria.comuna
+                                                    ),
+                                                    color = TextoClaro,
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(12.dp))
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
                                             Text(
-                                                notaria.nombre,
+                                                "Horario: ${notaria.horario ?: "No informado"}",
                                                 color = TextoClaro,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Spacer(Modifier.width(8.dp))
@@ -129,23 +167,6 @@ fun NotariasDisponiblesScreen(
                                                 estadoHorario(notaria.horario, ahora)
                                             )
                                         }
-
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            formatearUbicacion(
-                                                notaria.direccion,
-                                                notaria.comuna
-                                            ),
-                                            color = TextoClaro,
-                                            fontSize = 12.sp
-                                        )
-
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(
-                                            "Horario: ${notaria.horario ?: "No informado"}",
-                                            color = TextoClaro,
-                                            fontSize = 12.sp
-                                        )
 
                                         Spacer(Modifier.height(8.dp))
                                         Text(

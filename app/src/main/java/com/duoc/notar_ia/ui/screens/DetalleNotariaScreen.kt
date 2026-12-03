@@ -1,8 +1,10 @@
 package com.duoc.notar_ia.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -10,9 +12,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.R
 import com.duoc.notar_ia.remote.dto.NotariaDto
 import com.duoc.notar_ia.ui.common.EstadoHorarioBadge
 import com.duoc.notar_ia.ui.common.PantallaCargando
@@ -84,19 +90,32 @@ private fun DetalleNotariaContenido(
             .verticalScroll(rememberScrollState())
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                notaria.nombre,
-                color = Dorado,
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
+            Image(
+                painter = painterResource(R.drawable.logo_notar_ia),
+                contentDescription = "Logo de Notar-IA",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
-            Spacer(Modifier.width(8.dp))
-            EstadoHorarioBadge(estadoHorario(notaria.horario, ahora))
-        }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        notaria.nombre,
+                        color = Dorado,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    EstadoHorarioBadge(estadoHorario(notaria.horario, ahora))
+                }
 
-        Spacer(Modifier.height(4.dp))
-        Text(ubicacion, color = TextoClaro, fontSize = 14.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(ubicacion, color = TextoClaro, fontSize = 14.sp)
+            }
+        }
 
         Spacer(Modifier.height(20.dp))
         Card(
