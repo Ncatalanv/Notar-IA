@@ -3,6 +3,9 @@ package com.duoc.notar_ia.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -69,6 +72,19 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
 
+    // Trámite que se está creando. Se mantiene mientras se recorre el flujo
+    // documento → firma → antecedentes → pago.
+    var tramiteSeleccionado by rememberSaveable { mutableStateOf("") }
+    var firmaSeleccionada by rememberSaveable { mutableStateOf("") }
+    var metodoSeleccionado by rememberSaveable { mutableStateOf("") }
+
+    val iniciarTramite: (String) -> Unit = { nombre ->
+        tramiteSeleccionado = nombre
+        firmaSeleccionada = ""
+        metodoSeleccionado = ""
+        navController.navigate(Routes.CARGAR_DOCUMENTO)
+    }
+
     val startDestination = if (sessionManager.isLoggedIn()) Routes.HOME else Routes.LOGIN
 
     NavHost(
@@ -98,7 +114,7 @@ fun AppNavigation(
 
         composable(Routes.HOME) {
             HomeScreen(
-                onTramiteClick = { navController.navigate(Routes.CREAR_TRAMITE) },
+                onTramiteClick = iniciarTramite,
                 onVerNotarias = { navController.navigate(Routes.NOTARIAS_DISPONIBLES) },
                 onVerMisTramites = { navController.navigate(Routes.MIS_TRAMITES) },
                 onNavegar = { destino ->
@@ -108,7 +124,12 @@ fun AppNavigation(
                         }
 
                         "Trámite" -> navController.navigate(Routes.CREAR_TRAMITE)
-                        "Firmas" -> navController.navigate(Routes.TIPO_FIRMA)
+                        "Firmas" -> {
+                            tramiteSeleccionado = ""
+                            firmaSeleccionada = ""
+                            metodoSeleccionado = ""
+                            navController.navigate(Routes.TIPO_FIRMA)
+                        }
                         "Agente virtual" -> navController.navigate(Routes.CHATBOT)
                         "Perfil" -> navController.navigate(Routes.PERFIL)
                     }
@@ -134,20 +155,26 @@ fun AppNavigation(
 
         composable(Routes.CREAR_TRAMITE) {
             CrearTramiteAsistenteScreen(
-                onContinuar = { navController.navigate(Routes.CARGAR_DOCUMENTO) },
-                onVolver = {navController.popBackStack()}
+                onContinuar = iniciarTramite,
+                onVolver = { navController.popBackStack() }
             )
         }
 
         composable(Routes.CARGAR_DOCUMENTO) {
             CargarDocumentoScreen(
+                tramite = tramiteSeleccionado,
                 onContinuar = { navController.navigate(Routes.TIPO_FIRMA) }
             )
         }
 
         composable(Routes.TIPO_FIRMA) {
             TipoFirmaMetodoScreen(
-                onContinuar = { _, _ -> navController.navigate(Routes.ANTECEDENTES_LEGALES) }
+                tramite = tramiteSeleccionado,
+                onContinuar = { firma, metodo ->
+                    firmaSeleccionada = firma
+                    metodoSeleccionado = metodo
+                    navController.navigate(Routes.ANTECEDENTES_LEGALES)
+                }
             )
         }
 
@@ -165,6 +192,9 @@ fun AppNavigation(
                 .collectAsState()
 
             PagoIdentidadScreen(
+                tramite = tramiteSeleccionado.ifBlank { "No especificado" },
+                firma = firmaSeleccionada.ifBlank { "Por confirmar" },
+                metodo = metodoSeleccionado.ifBlank { "Por confirmar" },
                 identidadVerificada = identidadVerificada,
                 onVerificarIdentidad = { navController.navigate(Routes.FACE_CAPTURE) },
                 onPagar = {

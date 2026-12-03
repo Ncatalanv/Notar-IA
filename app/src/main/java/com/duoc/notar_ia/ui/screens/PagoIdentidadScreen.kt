@@ -12,6 +12,9 @@ import com.duoc.notar_ia.ui.theme.*
 
 @Composable
 fun PagoIdentidadScreen(
+    tramite: String = "No especificado",
+    firma: String = "Por confirmar",
+    metodo: String = "Por confirmar",
     identidadVerificada: Boolean = false,
     onVerificarIdentidad: () -> Unit = {},
     onPagar: () -> Unit = {}
@@ -38,9 +41,9 @@ fun PagoIdentidadScreen(
             Column(Modifier.padding(16.dp)) {
                 Text("Resumen del trámite", color = Dorado, fontSize = 18.sp)
                 Spacer(Modifier.height(12.dp))
-                Text("Trámite: Declaración Jurada", color = TextoClaro)
-                Text("Firma: Por confirmar", color = TextoClaro)
-                Text("Método: Por confirmar", color = TextoClaro)
+                Text("Trámite: $tramite", color = TextoClaro)
+                Text("Firma: $firma", color = TextoClaro)
+                Text("Método: $metodo", color = TextoClaro)
                 Spacer(Modifier.height(12.dp))
                 Text("Total referencial: \$8.000", color = Dorado, fontSize = 18.sp)
             }

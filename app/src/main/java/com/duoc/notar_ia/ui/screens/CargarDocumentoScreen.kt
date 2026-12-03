@@ -33,7 +33,10 @@ private fun Uri.nombreArchivo(context: Context): String {
 }
 
 @Composable
-fun CargarDocumentoScreen(onContinuar: (String) -> Unit = {}) {
+fun CargarDocumentoScreen(
+    tramite: String = "",
+    onContinuar: (String) -> Unit = {}
+) {
     val context = LocalContext.current
     var archivo by remember { mutableStateOf("") }
     var uriSeleccionado by remember { mutableStateOf<Uri?>(null) }
@@ -58,6 +61,21 @@ fun CargarDocumentoScreen(onContinuar: (String) -> Unit = {}) {
         Text("Cargar documento", color = Dorado, fontSize = 27.sp)
         Spacer(Modifier.height(10.dp))
         Text("Adjunta el documento de tu trámite.", color = TextoClaro)
+
+        if (tramite.isNotBlank()) {
+            Spacer(Modifier.height(14.dp))
+            Surface(
+                color = GrisMedio,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    "Trámite: $tramite",
+                    color = Dorado,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
 
         Spacer(Modifier.height(25.dp))
         Card(

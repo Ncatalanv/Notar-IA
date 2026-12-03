@@ -11,6 +11,7 @@ import com.duoc.notar_ia.ui.theme.*
 
 @Composable
 fun TipoFirmaMetodoScreen(
+    tramite: String = "",
     onContinuar: (String, String) -> Unit = { _, _ -> }
 ) {
     var firma by remember { mutableStateOf("Firma avanzada") }
@@ -22,6 +23,11 @@ fun TipoFirmaMetodoScreen(
         Text("NOTAR-IA", color = Dorado)
         Spacer(Modifier.height(28.dp))
         Text("Tipo de firma y método", color = Dorado, fontSize = 26.sp)
+
+        if (tramite.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text("Trámite: $tramite", color = TextoClaro, fontSize = 14.sp)
+        }
 
         Spacer(Modifier.height(20.dp))
         Text("Selecciona el tipo de firma", color = TextoClaro)

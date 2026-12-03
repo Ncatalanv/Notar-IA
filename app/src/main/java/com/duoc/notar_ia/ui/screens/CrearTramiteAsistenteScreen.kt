@@ -19,6 +19,30 @@ fun CrearTramiteAsistenteScreen(
     var consulta by remember { mutableStateOf("") }
     var mostrarOpciones by remember { mutableStateOf(false) }
 
+    val sugerencias = when {
+        consulta.contains("viaje", ignoreCase = true) ->
+            listOf("Autorización de viaje", "Poder Especial")
+
+        consulta.contains("poder", ignoreCase = true) ->
+            listOf("Poder Especial")
+
+        consulta.contains("contrato", ignoreCase = true) ->
+            listOf("Firma de Contrato")
+
+        consulta.contains("declar", ignoreCase = true) ->
+            listOf("Declaración Jurada")
+
+        consulta.contains("firma", ignoreCase = true) ->
+            listOf("Firma Electrónica", "Firma de Contrato")
+
+        else -> listOf(
+            "Declaración Jurada",
+            "Poder Especial",
+            "Autorización de viaje",
+            "Firma de Contrato"
+        )
+    }
+
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(20.dp)
     ) {
@@ -43,7 +67,16 @@ fun CrearTramiteAsistenteScreen(
         Spacer(Modifier.height(28.dp))
         Text("Crear trámite con asistente", color = Dorado, fontSize = 27.sp)
         Spacer(Modifier.height(10.dp))
-        Text("Cuéntanos qué necesitas realizar.", color = TextoClaro)
+        Text(
+            "¿No sabes qué trámite necesitas? Describe tu caso y te sugeriremos una opción.",
+            color = TextoClaro
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Si ya sabes cuál necesitas, elígelo directamente en el inicio.",
+            color = TextoClaro,
+            fontSize = 12.sp
+        )
 
         Spacer(Modifier.height(20.dp))
         OutlinedTextField(
@@ -66,22 +99,21 @@ fun CrearTramiteAsistenteScreen(
             Spacer(Modifier.height(20.dp))
             Text("Trámites sugeridos", color = Dorado, fontSize = 19.sp)
 
-            listOf("Declaración Jurada", "Poder Especial", "Autorización de viaje")
-                .forEach { tramite ->
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp)
-                            .clickable { onContinuar(tramite) },
-                        colors = CardDefaults.cardColors(containerColor = GrisMedio)
-                    ) {
-                        Text(
-                            tramite,
-                            Modifier.padding(18.dp),
-                            color = TextoClaro
-                        )
-                    }
+            sugerencias.forEach { tramite ->
+                Card(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .clickable { onContinuar(tramite) },
+                    colors = CardDefaults.cardColors(containerColor = GrisMedio)
+                ) {
+                    Text(
+                        tramite,
+                        Modifier.padding(18.dp),
+                        color = TextoClaro
+                    )
                 }
+            }
         }
     }
 }
