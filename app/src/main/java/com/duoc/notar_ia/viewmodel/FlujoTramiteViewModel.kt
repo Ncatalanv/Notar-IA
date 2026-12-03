@@ -119,8 +119,8 @@ class FlujoTramiteViewModel(
         viewModelScope.launch {
             repository.crearFirma(
                 tramiteId = tramiteId,
-                tipoFirma = tipoFirma,
-                metodo = metodo
+                tipoFirma = tipoFirmaApi(tipoFirma),
+                metodo = metodoApi(metodo)
             ).onSuccess {
                 _uiState.update {
                     it.copy(
@@ -254,4 +254,21 @@ private fun tipoDocumento(nombreArchivo: String): String {
         "jpg", "jpeg", "png", "webp", "heic" -> "imagen"
         else -> "pdf"
     }
+}
+
+/**
+ * Xano espera los valores de firma en minúscula; la UI muestra etiquetas
+ * legibles. Se traduce solo al enviar y se conserva la etiqueta en el estado.
+ */
+private fun tipoFirmaApi(tipoFirma: String): String = when (tipoFirma) {
+    "Firma simple" -> "simple"
+    "Firma avanzada" -> "avanzada"
+    "Firma notariada" -> "notariada"
+    else -> tipoFirma.lowercase()
+}
+
+private fun metodoApi(metodo: String): String = when (metodo) {
+    "Remoto" -> "remoto"
+    "Presencial" -> "presencial"
+    else -> metodo.lowercase()
 }
