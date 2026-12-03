@@ -10,13 +10,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duoc.notar_ia.remote.dto.NotariaDto
+import com.duoc.notar_ia.ui.common.EstadoHorarioBadge
 import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
+import com.duoc.notar_ia.ui.common.rememberHoraChile
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.estadoHorario
+import com.duoc.notar_ia.utils.formatearUbicacion
 import com.duoc.notar_ia.viewmodel.DetalleNotariaViewModel
 
 @Composable
@@ -70,14 +75,28 @@ private fun DetalleNotariaContenido(
     onSeleccionar: () -> Unit,
     onVolver: () -> Unit
 ) {
+    val ahora = rememberHoraChile()
+    val ubicacion = formatearUbicacion(notaria.direccion, notaria.comuna)
+
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        Text(notaria.nombre, color = Dorado, fontSize = 27.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                notaria.nombre,
+                color = Dorado,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            EstadoHorarioBadge(estadoHorario(notaria.horario, ahora))
+        }
+
         Spacer(Modifier.height(4.dp))
-        Text(notaria.comuna, color = TextoClaro, fontSize = 14.sp)
+        Text(ubicacion, color = TextoClaro, fontSize = 14.sp)
 
         Spacer(Modifier.height(20.dp))
         Card(
@@ -85,23 +104,20 @@ private fun DetalleNotariaContenido(
             colors = CardDefaults.cardColors(containerColor = GrisMedio)
         ) {
             Column(Modifier.padding(18.dp)) {
-                Box(
-                    Modifier.fillMaxWidth().height(120.dp).background(FondoOscuro),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("⌖", color = Dorado, fontSize = 48.sp)
-                }
-
-                Spacer(Modifier.height(18.dp))
-                Text("Dirección", color = Dorado)
-                Text(
-                    "${notaria.direccion}, ${notaria.comuna}",
-                    color = TextoClaro
-                )
+                Text("Ubicación", color = Dorado)
+                Text(ubicacion, color = TextoClaro)
 
                 Spacer(Modifier.height(12.dp))
                 Text("Horario", color = Dorado)
-                Text(notaria.horario ?: "No informado", color = TextoClaro)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        notaria.horario ?: "No informado",
+                        color = TextoClaro,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    EstadoHorarioBadge(estadoHorario(notaria.horario, ahora))
+                }
 
                 Spacer(Modifier.height(12.dp))
                 Text("Contacto", color = Dorado)

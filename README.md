@@ -173,8 +173,8 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `antecedentes_legales` | `AntecedentesLegalesScreen` | Declaración de antecedentes |
 | `pago_identidad` | `PagoIdentidadScreen` | Pago y verificación facial |
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
-| `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo real de notarías (`GET /listar_notarias`) |
-| `detalle_notaria/{id}` | `DetalleNotariaScreen` | Detalle real de la notaría (`GET /obtener_notaria/{id}`) |
+| `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo real con ubicación y estado Abierto/Cerrado (`GET /listar_notarias`) |
+| `detalle_notaria/{id}` | `DetalleNotariaScreen` | Detalle con ubicación, horario y estado de atención (`GET /obtener_notaria/{id}`) |
 | `mis_tramites` | `MisTramitesScreen` | Trámites del usuario (`GET /listar_tramites`) |
 | `detalle_tramite/{id}` | `DetalleTramiteScreen` | Detalle del trámite (`GET /obtener_tramite/{id}`) |
 | `chatbot` | `ChatbotConversacionScreen` | Historial y envío de mensajes (`GET /listar_mensajes`, `POST /enviar_mensaje`) |
@@ -192,6 +192,14 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | Chatbot | `GET /listar_mensajes` + `POST /enviar_mensaje` | Sí |
 
 Todas las pantallas anteriores manejan estados de **carga**, **error con reintento**, **lista vacía** y **datos reales**.
+
+### Estado de atención de notarías
+
+- El campo `horario` de Xano debe tener un formato como `Lun-Vie 09:00 - 16:00`.
+- El estado **Abierto/Cerrado** se calcula en la app con la zona horaria `America/Santiago`.
+- Por ahora se asume lunes a viernes; sábado y domingo se muestran como **Cerrado**.
+- El estado se actualiza cada minuto mientras la pantalla está visible.
+- La ubicación se muestra en texto usando `direccion` y `comuna`.
 
 > Crear trámite, firma, antecedentes, pago, verificación y carga de documentos quedan para la siguiente fase del MVP.
 

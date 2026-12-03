@@ -9,12 +9,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.ui.common.EstadoHorarioBadge
 import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
+import com.duoc.notar_ia.ui.common.rememberHoraChile
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.estadoHorario
+import com.duoc.notar_ia.utils.formatearUbicacion
 import com.duoc.notar_ia.viewmodel.NotariasViewModel
 
 @Composable
@@ -25,6 +30,7 @@ fun NotariasDisponiblesScreen(
 ) {
     var busqueda by remember { mutableStateOf("") }
     val estado by viewModel.uiState.collectAsState()
+    val ahora = rememberHoraChile()
 
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(16.dp)
@@ -108,18 +114,39 @@ fun NotariasDisponiblesScreen(
                                     colors = CardDefaults.cardColors(containerColor = GrisMedio)
                                 ) {
                                     Column(Modifier.padding(16.dp)) {
-                                        Text("⌖", color = Dorado, fontSize = 25.sp)
-                                        Text(
-                                            "${notaria.nombre} — ${notaria.comuna}",
-                                            color = TextoClaro,
-                                            fontSize = 16.sp
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                notaria.nombre,
+                                                color = TextoClaro,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            EstadoHorarioBadge(
+                                                estadoHorario(notaria.horario, ahora)
+                                            )
+                                        }
+
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            notaria.direccion,
+                                            formatearUbicacion(
+                                                notaria.direccion,
+                                                notaria.comuna
+                                            ),
                                             color = TextoClaro,
                                             fontSize = 12.sp
                                         )
+
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            "Horario: ${notaria.horario ?: "No informado"}",
+                                            color = TextoClaro,
+                                            fontSize = 12.sp
+                                        )
+
                                         Spacer(Modifier.height(8.dp))
                                         Text(
                                             "Consultar información →",
