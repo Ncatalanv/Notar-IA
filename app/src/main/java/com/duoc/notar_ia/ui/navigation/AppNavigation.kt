@@ -1,11 +1,21 @@
 package com.duoc.notar_ia.ui.navigation
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,10 +41,15 @@ import com.duoc.notar_ia.ui.screens.PagoIdentidadScreen
 import com.duoc.notar_ia.ui.screens.PerfilScreen
 import com.duoc.notar_ia.ui.screens.RegistroScreen
 import com.duoc.notar_ia.ui.screens.TipoFirmaMetodoScreen
+import com.duoc.notar_ia.utils.CatalogoTramites
 import com.duoc.notar_ia.utils.SessionManager
+import com.duoc.notar_ia.utils.TramiteCatalogo
 import com.duoc.notar_ia.viewmodel.ChatbotViewModelFactory
 import com.duoc.notar_ia.viewmodel.DetalleNotariaViewModelFactory
 import com.duoc.notar_ia.viewmodel.DetalleTramiteViewModelFactory
+import com.duoc.notar_ia.viewmodel.FlujoEvento
+import com.duoc.notar_ia.viewmodel.FlujoTramiteViewModel
+import com.duoc.notar_ia.viewmodel.FlujoTramiteViewModelFactory
 import com.duoc.notar_ia.viewmodel.LoginViewModelFactory
 import com.duoc.notar_ia.viewmodel.MisTramitesViewModelFactory
 import com.duoc.notar_ia.viewmodel.NotariasViewModelFactory
@@ -72,17 +87,43 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
 
-    // Trámite que se está creando. Se mantiene mientras se recorre el flujo
-    // documento → firma → antecedentes → pago.
-    var tramiteSeleccionado by rememberSaveable { mutableStateOf("") }
-    var firmaSeleccionada by rememberSaveable { mutableStateOf("") }
-    var metodoSeleccionado by rememberSaveable { mutableStateOf("") }
+    // ViewModel compartido por todas las pantallas del flujo de creación.
+    val flujoViewModel: FlujoTramiteViewModel = viewModel(
+        factory = FlujoTramiteViewModelFactory(tramiteRepository)
+    )
+    val flujoEstado by flujoViewModel.uiState.collectAsState()
+
+    LaunchedEffect(flujoViewModel) {
+        flujoViewModel.eventos.collect { evento ->
+            when (evento) {
+                is FlujoEvento.TramiteCreado ->
+                    navController.navigate(Routes.CARGAR_DOCUMENTO)
+
+                FlujoEvento.DocumentoGuardado ->
+                    navController.navigate(Routes.TIPO_FIRMA)
+
+                FlujoEvento.FirmaGuardada ->
+                    navController.navigate(Routes.ANTECEDENTES_LEGALES)
+
+                FlujoEvento.AntecedentesGuardados ->
+                    navController.navigate(Routes.PAGO_IDENTIDAD)
+
+                is FlujoEvento.TramiteEnRevision ->
+                    navController.navigate(Routes.detalleTramite(evento.id)) {
+                        popUpTo(Routes.HOME) { inclusive = false }
+                    }
+            }
+        }
+    }
 
     val iniciarTramite: (String) -> Unit = { nombre ->
-        tramiteSeleccionado = nombre
-        firmaSeleccionada = ""
-        metodoSeleccionado = ""
-        navController.navigate(Routes.CARGAR_DOCUMENTO)
+        val tramite = CatalogoTramites.buscar(nombre)
+            ?: TramiteCatalogo(
+                nombre = nombre,
+                categoria = "General",
+                precio = 8_000.0
+            )
+        flujoViewModel.iniciarTramite(tramite)
     }
 
     val startDestination = if (sessionManager.isLoggedIn()) Routes.HOME else Routes.LOGIN
@@ -124,12 +165,7 @@ fun AppNavigation(
                         }
 
                         "Trámite" -> navController.navigate(Routes.CREAR_TRAMITE)
-                        "Firmas" -> {
-                            tramiteSeleccionado = ""
-                            firmaSeleccionada = ""
-                            metodoSeleccionado = ""
-                            navController.navigate(Routes.TIPO_FIRMA)
-                        }
+                        "Firmas" -> iniciarTramite("Firma Electrónica")
                         "Agente virtual" -> navController.navigate(Routes.CHATBOT)
                         "Perfil" -> navController.navigate(Routes.PERFIL)
                     }
@@ -162,25 +198,21 @@ fun AppNavigation(
 
         composable(Routes.CARGAR_DOCUMENTO) {
             CargarDocumentoScreen(
-                tramite = tramiteSeleccionado,
-                onContinuar = { navController.navigate(Routes.TIPO_FIRMA) }
+                tramite = flujoEstado.tramiteNombre,
+                onContinuar = flujoViewModel::guardarDocumento
             )
         }
 
         composable(Routes.TIPO_FIRMA) {
             TipoFirmaMetodoScreen(
-                tramite = tramiteSeleccionado,
-                onContinuar = { firma, metodo ->
-                    firmaSeleccionada = firma
-                    metodoSeleccionado = metodo
-                    navController.navigate(Routes.ANTECEDENTES_LEGALES)
-                }
+                tramite = flujoEstado.tramiteNombre,
+                onContinuar = flujoViewModel::guardarFirma
             )
         }
 
         composable(Routes.ANTECEDENTES_LEGALES) {
             AntecedentesLegalesScreen(
-                onContinuarPago = { navController.navigate(Routes.PAGO_IDENTIDAD) },
+                onContinuarPago = flujoViewModel::guardarAntecedentes,
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -192,16 +224,13 @@ fun AppNavigation(
                 .collectAsState()
 
             PagoIdentidadScreen(
-                tramite = tramiteSeleccionado.ifBlank { "No especificado" },
-                firma = firmaSeleccionada.ifBlank { "Por confirmar" },
-                metodo = metodoSeleccionado.ifBlank { "Por confirmar" },
+                tramite = flujoEstado.tramiteNombre.ifBlank { "No especificado" },
+                firma = flujoEstado.firma.ifBlank { "Por confirmar" },
+                metodo = flujoEstado.metodo.ifBlank { "Por confirmar" },
+                precio = flujoEstado.tramitePrecio,
                 identidadVerificada = identidadVerificada,
                 onVerificarIdentidad = { navController.navigate(Routes.FACE_CAPTURE) },
-                onPagar = {
-                    navController.navigate(Routes.MIS_TRAMITES) {
-                        popUpTo(Routes.HOME) { inclusive = false }
-                    }
-                }
+                onPagar = flujoViewModel::pagar
             )
         }
 
@@ -274,5 +303,48 @@ fun AppNavigation(
                 onVolver = { navController.popBackStack() }
             )
         }
+    }
+
+    if (flujoEstado.creando || flujoEstado.guardando) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            ),
+            title = {
+                Text(if (flujoEstado.creando) "Creando trámite" else "Guardando")
+            },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        if (flujoEstado.creando) {
+                            "Conectando con Xano..."
+                        } else {
+                            "Guardando la información del trámite..."
+                        }
+                    )
+                }
+            }
+        )
+    }
+
+    flujoEstado.error?.let { mensaje ->
+        AlertDialog(
+            onDismissRequest = flujoViewModel::limpiarError,
+            confirmButton = {
+                TextButton(onClick = flujoViewModel::limpiarError) {
+                    Text("Aceptar")
+                }
+            },
+            title = { Text("No se pudo continuar") },
+            text = { Text(mensaje) }
+        )
     }
 }

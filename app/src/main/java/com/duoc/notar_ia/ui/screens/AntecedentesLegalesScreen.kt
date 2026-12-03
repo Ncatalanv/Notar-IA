@@ -16,7 +16,7 @@ import com.duoc.notar_ia.ui.theme.*
 
 @Composable
 fun AntecedentesLegalesScreen(
-    onContinuarPago: () -> Unit = {},
+    onContinuarPago: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> },
     onVolver: () -> Unit = {}
 ) {
     var nombre by remember { mutableStateOf("") }
@@ -141,7 +141,13 @@ fun AntecedentesLegalesScreen(
             onClick = {
                 mostrarError = true
                 if (camposCompletos) {
-                    onContinuarPago()
+                    onContinuarPago(
+                        nombre,
+                        rut,
+                        domicilio,
+                        nacionalidad,
+                        profesion
+                    )
                 }
             },
             modifier = Modifier

@@ -9,12 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.formatearPrecio
 
 @Composable
 fun PagoIdentidadScreen(
     tramite: String = "No especificado",
     firma: String = "Por confirmar",
     metodo: String = "Por confirmar",
+    precio: Double = 8_000.0,
     identidadVerificada: Boolean = false,
     onVerificarIdentidad: () -> Unit = {},
     onPagar: () -> Unit = {}
@@ -45,7 +47,11 @@ fun PagoIdentidadScreen(
                 Text("Firma: $firma", color = TextoClaro)
                 Text("Método: $metodo", color = TextoClaro)
                 Spacer(Modifier.height(12.dp))
-                Text("Total referencial: \$8.000", color = Dorado, fontSize = 18.sp)
+                Text(
+                    "Total referencial: ${formatearPrecio(precio)}",
+                    color = Dorado,
+                    fontSize = 18.sp
+                )
             }
         }
 

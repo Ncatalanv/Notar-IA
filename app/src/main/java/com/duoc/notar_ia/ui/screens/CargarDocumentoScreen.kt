@@ -134,6 +134,13 @@ fun CargarDocumentoScreen(
         }
 
         Spacer(Modifier.height(20.dp))
+        Text(
+            "Por ahora se guarda el nombre del archivo y una URL simulada; la carga real se habilitará más adelante.",
+            color = TextoClaro,
+            fontSize = 11.sp
+        )
+
+        Spacer(Modifier.height(12.dp))
         Button(
             onClick = {
                 if (archivo.isNotBlank()) onContinuar(archivo)

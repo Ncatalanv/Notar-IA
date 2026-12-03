@@ -16,12 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duoc.notar_ia.ui.theme.*
-
-private data class Tramite(
-    val nombre: String,
-    val categoria: String,
-    val precio: String
-)
+import com.duoc.notar_ia.utils.CatalogoTramites
+import com.duoc.notar_ia.utils.formatearPrecio
 
 @Composable
 fun HomeScreen(
@@ -38,12 +34,7 @@ fun HomeScreen(
         "Declaracion", "Contrato", "Poderes"
     )
 
-    val tramites = listOf(
-        Tramite("Firma de Contrato", "Contrato", "Desde $8.000"),
-        Tramite("Declaración Jurada", "Declaracion", "Desde $8.000"),
-        Tramite("Poder Especial", "Poderes", "Desde $8.000"),
-        Tramite("Firma Electrónica", "Firma Electronica", "Desde $8.000")
-    )
+    val tramites = CatalogoTramites.todos
 
     val tramitesFiltrados = tramites.filter {
         (categoriaSeleccionada == "Todos" ||
@@ -181,7 +172,7 @@ fun HomeScreen(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    tramite.precio,
+                                    "Desde ${formatearPrecio(tramite.precio)}",
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(

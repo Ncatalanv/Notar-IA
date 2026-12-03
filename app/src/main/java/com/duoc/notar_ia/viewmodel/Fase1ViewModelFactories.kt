@@ -75,6 +75,19 @@ class ChatbotViewModelFactory(
     }
 }
 
+class FlujoTramiteViewModelFactory(
+    private val repository: TramiteRepository
+) : ViewModelProvider.Factory {
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(FlujoTramiteViewModel::class.java)) {
+            return FlujoTramiteViewModel(repository) as T
+        }
+        throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
+    }
+}
+
 class PerfilViewModelFactory(
     private val usuarioRepository: UsuarioRepository,
     private val sessionManager: SessionManager

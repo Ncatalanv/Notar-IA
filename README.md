@@ -79,15 +79,16 @@ app/src/main/
 │   ├── repository/
 │   │   ├── UsuarioRepository.kt            # Registro, login y usuario actual contra Xano
 │   │   ├── NotariaRepository.kt            # Listado y detalle de notarías
-│   │   ├── TramiteRepository.kt            # Listado y detalle de trámites
+│   │   ├── TramiteRepository.kt            # Trámites + firma, antecedentes, pago y verificación
 │   │   ├── ChatbotRepository.kt            # Historial y envío de mensajes
 │   │   └── ApiCall.kt                      # Wrapper de llamadas a la API
 │   ├── utils/
 │   │   ├── SessionManager.kt               # JWT + datos de sesión (SharedPreferences)
+│   │   ├── CatalogoTramites.kt             # Catálogo local de trámites y precios
 │   │   ├── Formato.kt                      # Formato de precios (CLP)
 │   │   └── HashUtil.kt                     # Utilidad de hash local (estructura heredada)
 │   ├── model/                              # Entidades/DAO Room y estados de UI
-│   ├── viewmodel/                          # Login, Registro, Notarías, Trámites, Chatbot y Perfil
+│   ├── viewmodel/                          # Login, Registro, Notarías, Trámites, Flujo, Chatbot y Perfil
 │   └── ui/
 │       ├── common/                         # UiState, mensajes de error y estados de pantalla
 │       ├── navigation/AppNavigation.kt     # Rutas y grafo de navegación
@@ -167,11 +168,11 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `registro` | `RegistroScreen` | Crear cuenta |
 | `home` | `HomeScreen` | Menú principal + bottom navigation |
 | `perfil` | `PerfilScreen` | Datos del usuario y cerrar sesión |
-| `crear_tramite` | `CrearTramiteAsistenteScreen` | Asistente de creación de trámite |
-| `cargar_documento` | `CargarDocumentoScreen` | Adjuntar PDF/imagen del dispositivo |
-| `tipo_firma` | `TipoFirmaMetodoScreen` | Selección del tipo de firma |
-| `antecedentes_legales` | `AntecedentesLegalesScreen` | Declaración de antecedentes |
-| `pago_identidad` | `PagoIdentidadScreen` | Pago y verificación facial |
+| `crear_tramite` | `CrearTramiteAsistenteScreen` | Asistente para quien no sabe qué trámite necesita |
+| `cargar_documento` | `CargarDocumentoScreen` | Documento del trámite (`POST /subir_documento`) |
+| `tipo_firma` | `TipoFirmaMetodoScreen` | Tipo de firma y método (`POST /crear_firma`) |
+| `antecedentes_legales` | `AntecedentesLegalesScreen` | Antecedentes legales (`POST /crear_antecedentes`) |
+| `pago_identidad` | `PagoIdentidadScreen` | Verificación, pago y cierre (`POST /crear_verificacion`, `POST /crear_pago`, `PATCH /actualizar_tramite/{id}`) |
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
 | `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo real con ubicación y estado Abierto/Cerrado (`GET /listar_notarias`) |
 | `detalle_notaria/{id}` | `DetalleNotariaScreen` | Detalle con ubicación, horario y estado de atención (`GET /obtener_notaria/{id}`) |
@@ -193,6 +194,23 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 
 Todas las pantallas anteriores manejan estados de **carga**, **error con reintento**, **lista vacía** y **datos reales**.
 
+### Flujo de creación de trámites (Fase 2)
+
+El catálogo del inicio permite elegir un trámite y comenzar directamente el flujo. El asistente queda como camino alternativo para quien no sabe qué trámite necesita.
+
+1. Al elegir un trámite se crea en Xano con estado **Pendiente** (`POST /crear_tramite`).
+2. Se guarda el documento (`POST /subir_documento`).
+3. Se guarda el tipo de firma y el método (`POST /crear_firma`).
+4. Se guardan los antecedentes legales (`POST /crear_antecedentes`).
+5. Al confirmar el pago se registra la verificación de identidad sin foto (`POST /crear_verificacion`), se crea el pago (`POST /crear_pago`) y el trámite pasa a **En Revisión** (`PATCH /actualizar_tramite/{id}`).
+6. La app navega al detalle del trámite recién creado (`GET /obtener_tramite/{id}`).
+
+> **Documento simulado:** por ahora Xano recibe el nombre del archivo y una URL simulada (`https://simulado.notar-ia.local/documentos/...`). La subida real del archivo queda pendiente.
+
+> **Verificación sin foto:** se envía `verificado = true` y `foto_url = null`; no se almacena evidencia visual.
+
+> La notaría se muestra solo como información; el trámite no se asocia a una notaría en Xano.
+
 ### Estado de atención de notarías
 
 - El campo `horario` de Xano debe tener un formato como `Lun-Vie 09:00 - 16:00`.
@@ -200,8 +218,6 @@ Todas las pantallas anteriores manejan estados de **carga**, **error con reinten
 - Por ahora se asume lunes a viernes; sábado y domingo se muestran como **Cerrado**.
 - El estado se actualiza cada minuto mientras la pantalla está visible.
 - La ubicación se muestra en texto usando `direccion` y `comuna`.
-
-> Crear trámite, firma, antecedentes, pago, verificación y carga de documentos quedan para la siguiente fase del MVP.
 
 ---
 
@@ -277,7 +293,8 @@ Para ejecutarlas:
 
 | Requisito | Estado | Detalle                               |
 |---|--------|---------------------------------------|
-| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints en Xano; 7 pantallas conectadas en Fase 1 |
+| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints en Xano; Fase 1 + flujo de creación de Fase 2 |
+| Flujo de creación de trámites | Sí     | Trámite, documento, firma, antecedentes, verificación, pago y estado final |
 | 2 recursos nativos (cámara, GPS, archivos o notificaciones) | Sí     | Cámara + selector de archivos         |
 | Pruebas unitarias (al menos 2) | Sí     | 7 pruebas en `NotariaUnitTest.kt`     |
 | Generación de APK firmado (release) | Parcial | Generado en otro equipo; falta verificarlo en este repositorio |
