@@ -13,13 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.duoc.notar_ia.remote.dto.TramiteDto
 import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.*
 import com.duoc.notar_ia.utils.formatearPrecio
+import com.duoc.notar_ia.viewmodel.DetalleTramiteUi
 import com.duoc.notar_ia.viewmodel.DetalleTramiteViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun DetalleTramiteScreen(
@@ -56,7 +59,7 @@ fun DetalleTramiteScreen(
                 )
 
                 is UiState.Success -> DetalleTramiteContenido(
-                    tramite = actual.data,
+                    detalle = actual.data,
                     onVolver = onVolver
                 )
             }
@@ -66,9 +69,11 @@ fun DetalleTramiteScreen(
 
 @Composable
 private fun DetalleTramiteContenido(
-    tramite: TramiteDto,
+    detalle: DetalleTramiteUi,
     onVolver: () -> Unit
 ) {
+    val tramite = detalle.tramite
+
     Column(
         Modifier
             .fillMaxSize()
@@ -102,11 +107,94 @@ private fun DetalleTramiteContenido(
 
                 Spacer(Modifier.height(12.dp))
                 Text("Fecha de creación", color = Dorado)
-                Text(tramite.createdAt, color = TextoClaro)
+                Text(formatearFecha(tramite.createdAt), color = TextoClaro)
 
                 Spacer(Modifier.height(12.dp))
                 Text("Última actualización", color = Dorado)
-                Text(tramite.updatedAt, color = TextoClaro)
+                Text(formatearFecha(tramite.updatedAt), color = TextoClaro)
+            }
+        }
+
+        // Documentos cargados en el trámite.
+        SeccionDetalle("Documentos") {
+            if (detalle.documentos.isEmpty()) {
+                TextoPendiente()
+            } else {
+                detalle.documentos.forEachIndexed { index, documento ->
+                    if (index > 0) Spacer(Modifier.height(14.dp))
+                    if (detalle.documentos.size > 1) {
+                        Text(
+                            "Documento ${index + 1}",
+                            color = Dorado,
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    Text(documento.nombreArchivo, color = TextoClaro)
+                    Text("Tipo: ${documento.tipo}", color = TextoClaro, fontSize = 13.sp)
+                    Text(
+                        "Fecha: ${formatearFecha(documento.createdAt)}",
+                        color = TextoClaro,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        // Firma seleccionada.
+        SeccionDetalle("Firma") {
+            val firma = detalle.firma
+            if (firma == null) {
+                TextoPendiente()
+            } else {
+                CampoDetalle("Tipo de firma", firma.tipoFirma)
+                CampoDetalle("Método", firma.metodo)
+                Text("Fecha: ${formatearFecha(firma.createdAt)}", color = TextoClaro, fontSize = 13.sp)
+            }
+        }
+
+        // Antecedentes legales.
+        SeccionDetalle("Antecedentes") {
+            val antecedentes = detalle.antecedentes
+            if (antecedentes == null) {
+                TextoPendiente()
+            } else {
+                CampoDetalle("Nombre", antecedentes.nombre)
+                CampoDetalle("RUT", antecedentes.rut)
+                CampoDetalle("Domicilio", antecedentes.domicilio)
+                CampoDetalle("Nacionalidad", antecedentes.nacionalidad)
+                CampoDetalle("Profesión", antecedentes.profesion)
+                Text(
+                    "Fecha: ${formatearFecha(antecedentes.createdAt)}",
+                    color = TextoClaro,
+                    fontSize = 13.sp
+                )
+            }
+        }
+
+        // Pago registrado.
+        SeccionDetalle("Pago") {
+            val pago = detalle.pago
+            if (pago == null) {
+                TextoPendiente()
+            } else {
+                CampoDetalle("Monto", formatearPrecio(pago.monto))
+                CampoDetalle("Estado", pago.estado)
+                CampoDetalle("Método de pago", pago.metodoPago ?: "No informado")
+                val fecha = pago.fechaPago ?: pago.createdAt
+                Text("Fecha: ${formatearFecha(fecha)}", color = TextoClaro, fontSize = 13.sp)
+            }
+        }
+
+        // Verificación de identidad.
+        SeccionDetalle("Verificación") {
+            val verificacion = detalle.verificacion
+            if (verificacion == null) {
+                TextoPendiente()
+            } else {
+                CampoDetalle("Verificado", if (verificacion.verificado) "Sí" else "No")
+                val fecha = verificacion.fechaVerificacion ?: verificacion.createdAt
+                Text("Fecha: ${formatearFecha(fecha)}", color = TextoClaro, fontSize = 13.sp)
             }
         }
 
@@ -119,4 +207,45 @@ private fun DetalleTramiteContenido(
             Text("Volver a mis trámites")
         }
     }
+}
+
+@Composable
+private fun SeccionDetalle(
+    titulo: String,
+    contenido: @Composable ColumnScope.() -> Unit
+) {
+    Spacer(Modifier.height(18.dp))
+    Text(titulo, color = Dorado, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = GrisMedio)
+    ) {
+        Column(Modifier.padding(18.dp), content = contenido)
+    }
+}
+
+@Composable
+private fun CampoDetalle(etiqueta: String, valor: String) {
+    Text(etiqueta, color = Dorado, fontSize = 13.sp)
+    Text(valor, color = TextoClaro)
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun TextoPendiente() {
+    Text("Pendiente", color = TextoClaro)
+}
+
+/**
+ * Xano puede entregar fechas como milisegundos o como texto ISO.
+ * Los milisegundos se muestran legibles; el texto se deja tal cual.
+ */
+private fun formatearFecha(valor: String): String {
+    val texto = valor.trim()
+    if (texto.isBlank()) return "No informada"
+
+    val millis = texto.toLongOrNull() ?: return texto
+    return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("es-CL"))
+        .format(Date(millis))
 }

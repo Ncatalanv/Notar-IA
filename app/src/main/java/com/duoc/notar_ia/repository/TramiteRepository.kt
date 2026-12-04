@@ -24,6 +24,21 @@ class TramiteRepository(
     suspend fun obtenerTramite(id: Int): Result<TramiteDto> =
         apiCall { api.obtenerTramite(id) }
 
+    suspend fun listarDocumentos(tramiteId: Int): Result<List<DocumentoDto>> =
+        apiCall { api.listarDocumentos(tramiteId) }
+
+    suspend fun obtenerFirma(tramiteId: Int): Result<FirmaDto?> =
+        apiCall { api.obtenerFirma(tramiteId) }
+
+    suspend fun obtenerAntecedentes(tramiteId: Int): Result<AntecedentesDto?> =
+        apiCall { api.obtenerAntecedentes(tramiteId) }
+
+    suspend fun obtenerPago(tramiteId: Int): Result<PagoDto?> =
+        apiCall { api.obtenerPago(tramiteId) }
+
+    suspend fun obtenerVerificacion(tramiteId: Int): Result<VerificacionDto?> =
+        apiCall { api.obtenerVerificacion(tramiteId) }
+
     suspend fun crearTramite(
         nombre: String,
         categoria: String,
