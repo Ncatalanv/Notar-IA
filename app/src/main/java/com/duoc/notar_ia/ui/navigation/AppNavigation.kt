@@ -97,12 +97,12 @@ fun AppNavigation(
         flujoViewModel.eventos.collect { evento ->
             when (evento) {
                 is FlujoEvento.TramiteCreado ->
-                    navController.navigate(Routes.CARGAR_DOCUMENTO)
-
-                FlujoEvento.DocumentoGuardado ->
                     navController.navigate(Routes.TIPO_FIRMA)
 
                 FlujoEvento.FirmaGuardada ->
+                    navController.navigate(Routes.CARGAR_DOCUMENTO)
+
+                FlujoEvento.DocumentoGuardado ->
                     navController.navigate(Routes.ANTECEDENTES_LEGALES)
 
                 FlujoEvento.AntecedentesGuardados ->

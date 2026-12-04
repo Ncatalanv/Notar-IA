@@ -169,8 +169,8 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `home` | `HomeScreen` | Menú principal + bottom navigation |
 | `perfil` | `PerfilScreen` | Datos del usuario y cerrar sesión |
 | `crear_tramite` | `CrearTramiteAsistenteScreen` | Asistente para quien no sabe qué trámite necesita |
-| `cargar_documento` | `CargarDocumentoScreen` | Documento del trámite (`POST /subir_documento`) |
 | `tipo_firma` | `TipoFirmaMetodoScreen` | Tipo de firma y método (`POST /crear_firma`) |
+| `cargar_documento` | `CargarDocumentoScreen` | Documento del trámite (`POST /subir_documento`) |
 | `antecedentes_legales` | `AntecedentesLegalesScreen` | Antecedentes legales (`POST /crear_antecedentes`) |
 | `pago_identidad` | `PagoIdentidadScreen` | Verificación, pago y cierre (`POST /crear_verificacion`, `POST /crear_pago`, `PATCH /actualizar_tramite/{id}`) |
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
@@ -199,8 +199,8 @@ Todas las pantallas anteriores manejan estados de **carga**, **error con reinten
 El catálogo del inicio permite elegir un trámite y comenzar directamente el flujo. El asistente queda como camino alternativo para quien no sabe qué trámite necesita.
 
 1. Al elegir un trámite se crea en Xano con estado **Pendiente** (`POST /crear_tramite`).
-2. Se guarda el documento (`POST /subir_documento`).
-3. Se guarda el tipo de firma y el método (`POST /crear_firma`).
+2. Se guarda el tipo de firma y el método (`POST /crear_firma`).
+3. Se guarda el documento (`POST /subir_documento`).
 4. Se guardan los antecedentes legales (`POST /crear_antecedentes`).
 5. Al confirmar el pago se registra la verificación de identidad sin foto (`POST /crear_verificacion`), se crea el pago (`POST /crear_pago`) y el trámite pasa a **En Revisión** (`PATCH /actualizar_tramite/{id}`).
 6. La app navega al detalle del trámite recién creado (`GET /obtener_tramite/{id}`).
