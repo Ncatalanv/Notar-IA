@@ -1,5 +1,6 @@
 package com.duoc.notar_ia.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -55,6 +56,49 @@ fun HomeScreen(
                 .padding(horizontal = 14.dp)
         ) {
             Spacer(Modifier.height(24.dp))
+
+            // Acceso destacado al asistente para quien no sabe qué trámite elegir.
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Dorado),
+                colors = CardDefaults.cardColors(containerColor = GrisMedio)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🤖", fontSize = 26.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "¿No sabes qué trámite necesitas?",
+                            color = TextoClaro,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Describe tu caso y te ayudamos a elegir el trámite correcto.",
+                        color = TextoClaro,
+                        fontSize = 12.sp
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = onAbrirAsistente,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Dorado)
+                    ) {
+                        Text(
+                            "Usar asistente",
+                            color = FondoOscuro,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
 
             // Buscador principal
             OutlinedTextField(
@@ -122,15 +166,6 @@ fun HomeScreen(
                 color = Dorado,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            Text(
-                "¿No sabes qué trámite necesitas? Usa el asistente →",
-                color = TextoClaro,
-                fontSize = 12.sp,
-                modifier = Modifier.clickable { onAbrirAsistente() }
             )
 
             Spacer(Modifier.height(14.dp))
