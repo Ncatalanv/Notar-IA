@@ -158,13 +158,16 @@ fun AppNavigation(
                 onTramiteClick = iniciarTramite,
                 onVerNotarias = { navController.navigate(Routes.NOTARIAS_DISPONIBLES) },
                 onVerMisTramites = { navController.navigate(Routes.MIS_TRAMITES) },
+                onAbrirAsistente = { navController.navigate(Routes.CREAR_TRAMITE) },
                 onNavegar = { destino ->
                     when (destino) {
                         "Inicio" -> navController.navigate(Routes.HOME) {
                             popUpTo(Routes.HOME) { inclusive = true }
                         }
 
-                        "Trámite" -> navController.navigate(Routes.CREAR_TRAMITE)
+                        "Trámites" -> navController.navigate(Routes.MIS_TRAMITES) {
+                            launchSingleTop = true
+                        }
                         "Firmas" -> iniciarTramite("Firma Electrónica")
                         "Agente virtual" -> navController.navigate(Routes.CHATBOT)
                         "Perfil" -> navController.navigate(Routes.PERFIL)

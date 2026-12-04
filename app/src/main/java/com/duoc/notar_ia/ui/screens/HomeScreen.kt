@@ -24,6 +24,7 @@ fun HomeScreen(
     onTramiteClick: (String) -> Unit = {},
     onVerNotarias: () -> Unit = {},
     onVerMisTramites: () -> Unit = {},
+    onAbrirAsistente: () -> Unit = {},
     onNavegar: (String) -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
@@ -121,6 +122,15 @@ fun HomeScreen(
                 color = Dorado,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                "¿No sabes qué trámite necesitas? Usa el asistente →",
+                color = TextoClaro,
+                fontSize = 12.sp,
+                modifier = Modifier.clickable { onAbrirAsistente() }
             )
 
             Spacer(Modifier.height(14.dp))
@@ -326,7 +336,7 @@ fun HomeScreen(
         ) {
             listOf(
                 "⌂" to "Inicio",
-                "▤" to "Trámite",
+                "▤" to "Trámites",
                 "✍" to "Firmas",
                 "☻" to "Agente virtual",
                 "●" to "Perfil"
