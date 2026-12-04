@@ -154,7 +154,7 @@ Base: `https://x8ki-letl-twmt.n7.xano.io/api:GePo2t_E`
 | 26 | GET | `/listar_mensajes` | Listar mensajes del chatbot |
 | 27 | POST | `/enviar_mensaje` | Enviar mensaje al chatbot |
 
-> Cumple el requisito de consumo de APIs externas: **27 endpoints distintos**, con al menos un **GET** y un **POST**.
+> `ApiService` define **27 endpoints**, de los cuales la app consume **21**. Los 6 restantes son actualizaciones y eliminaciones que el MVP no utiliza: `actualizar_firma`, `actualizar_antecedentes`, `actualizar_pago`, `actualizar_verificacion`, `eliminar_tramite` y `eliminar_documento`. La app usa **GET**, **POST** y **PATCH**.
 
 ---
 
@@ -176,8 +176,8 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
 | `notarias_disponibles` | `NotariasDisponiblesScreen` | Catálogo real con ubicación y estado Abierto/Cerrado (`GET /listar_notarias`) |
 | `detalle_notaria/{id}` | `DetalleNotariaScreen` | Detalle con ubicación, horario y estado de atención (`GET /obtener_notaria/{id}`) |
-| `mis_tramites` | `MisTramitesScreen` | Trámites del usuario (`GET /listar_tramites`) |
-| `detalle_tramite/{id}` | `DetalleTramiteScreen` | Detalle del trámite (`GET /obtener_tramite/{id}`) |
+| `mis_tramites` | `MisTramitesScreen` | Trámites del usuario, filtros y cancelación (`GET /listar_tramites`, `PATCH /actualizar_tramite/{id}`) |
+| `detalle_tramite/{id}` | `DetalleTramiteScreen` | Detalle completo: trámite, documentos, firma, antecedentes, pago y verificación |
 | `chatbot` | `ChatbotConversacionScreen` | Historial y envío de mensajes (`GET /listar_mensajes`, `POST /enviar_mensaje`) |
 
 ### Pantallas conectadas a Xano (Fase 1)
@@ -188,8 +188,8 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | Perfil | `GET /me` | Sí |
 | Notarías disponibles | `GET /listar_notarias` | Sí |
 | Detalle notaría | `GET /obtener_notaria/{id}` | Sí |
-| Mis trámites | `GET /listar_tramites` | Sí |
-| Detalle trámite | `GET /obtener_tramite/{id}` | Sí |
+| Mis trámites | `GET /listar_tramites` + `PATCH /actualizar_tramite/{id}` | Sí |
+| Detalle trámite | `GET /obtener_tramite/{id}`, `GET /listar_documentos`, `GET /obtener_firma/{tramite_id}`, `GET /obtener_antecedentes/{tramite_id}`, `GET /obtener_pago/{tramite_id}`, `GET /obtener_verificacion/{tramite_id}` | Sí |
 | Chatbot | `GET /listar_mensajes` + `POST /enviar_mensaje` | Sí |
 
 Todas las pantallas anteriores manejan estados de **carga**, **error con reintento**, **lista vacía** y **datos reales**.
@@ -210,6 +210,29 @@ El catálogo del inicio permite elegir un trámite y comenzar directamente el fl
 > **Verificación sin foto:** se envía `verificado = true` y `foto_url = null`; no se almacena evidencia visual.
 
 > La notaría se muestra solo como información; el trámite no se asocia a una notaría en Xano.
+
+### Detalle completo del trámite
+
+`DetalleTramiteScreen` consulta el trámite (`GET /obtener_tramite/{id}`) y sus registros relacionados en paralelo:
+
+| Sección | Endpoint |
+|---|---|
+| Documentos | `GET /listar_documentos?tramite_id={id}` |
+| Firma | `GET /obtener_firma/{tramite_id}` |
+| Antecedentes | `GET /obtener_antecedentes/{tramite_id}` |
+| Pago | `GET /obtener_pago/{tramite_id}` |
+| Verificación | `GET /obtener_verificacion/{tramite_id}` |
+
+Si una etapa aún no tiene registro, el endpoint devuelve `null` o `404` y la sección muestra **Pendiente** sin afectar al resto del detalle. Las fechas en milisegundos se muestran como `dd/MM/yyyy HH:mm`.
+
+### Cancelación de trámites
+
+- En **Mis trámites**, cada tarjeta con estado distinto de `Cancelado` tiene un botón **Cancelar**.
+- Se pide confirmación y luego se envía `PATCH /actualizar_tramite/{id}` con `{"estado":"Cancelado"}`.
+- Xano acepta `Cancelado` como texto libre; no requiere cambios en el backend.
+- La app no usa el trámite devuelto por el `PATCH` (la respuesta omite `created_at`) y recarga la lista desde `GET /listar_tramites`.
+- El filtro por defecto es **Activos**, que oculta los cancelados. **Todos** y **Cancelado** permiten revisar el historial.
+- No se elimina ningún registro: solo cambia el estado.
 
 ### Estado de atención de notarías
 
@@ -293,8 +316,8 @@ Para ejecutarlas:
 
 | Requisito | Estado | Detalle                               |
 |---|--------|---------------------------------------|
-| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints en Xano; Fase 1 + flujo de creación de Fase 2 |
-| Flujo de creación de trámites | Sí     | Trámite, documento, firma, antecedentes, verificación, pago y estado final |
+| Consumo de APIs externas (mín. 7, ≥1 GET y ≥1 POST) | Sí     | 27 endpoints definidos; 21 conectados (GET, POST y PATCH); Fase 1 + Fase 2 |
+| Flujo de creación de trámites | Sí     | Trámite, firma, documento, antecedentes, verificación, pago y estado final |
 | 2 recursos nativos (cámara, GPS, archivos o notificaciones) | Sí     | Cámara + selector de archivos         |
 | Pruebas unitarias (al menos 2) | Sí     | 7 pruebas en `NotariaUnitTest.kt`     |
 | Generación de APK firmado (release) | Parcial | Generado en otro equipo; falta verificarlo en este repositorio |
