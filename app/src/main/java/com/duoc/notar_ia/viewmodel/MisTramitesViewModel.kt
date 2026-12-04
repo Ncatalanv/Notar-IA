@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Carga los trámites del usuario autenticado desde Xano.
+ * Carga los trámites del usuario autenticado desde Xano y permite cancelarlos.
  */
 class MisTramitesViewModel(
     private val repository: TramiteRepository
@@ -20,6 +20,12 @@ class MisTramitesViewModel(
 
     private val _uiState = MutableStateFlow<UiState<List<TramiteDto>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<TramiteDto>>> = _uiState.asStateFlow()
+
+    private val _cancelandoId = MutableStateFlow<Int?>(null)
+    val cancelandoId: StateFlow<Int?> = _cancelandoId.asStateFlow()
+
+    private val _errorCancelacion = MutableStateFlow<String?>(null)
+    val errorCancelacion: StateFlow<String?> = _errorCancelacion.asStateFlow()
 
     init {
         cargar()
@@ -32,5 +38,36 @@ class MisTramitesViewModel(
                 .onSuccess { tramites -> _uiState.value = UiState.Success(tramites) }
                 .onFailure { error -> _uiState.value = UiState.Error(error.toUserMessage()) }
         }
+    }
+
+    /**
+     * Cancela un trámite cambiando su estado a "Cancelado" en Xano.
+     * No usa el trámite devuelto por el PATCH: la respuesta omite `created_at`
+     * y la lista se recarga desde el listado para quedar sincronizada.
+     */
+    fun cancelar(id: Int) {
+        if (_cancelandoId.value != null) return
+
+        viewModelScope.launch {
+            _cancelandoId.value = id
+
+            repository.actualizarEstadoTramite(id, ESTADO_CANCELADO)
+                .onSuccess {
+                    _cancelandoId.value = null
+                    cargar()
+                }
+                .onFailure { error ->
+                    _cancelandoId.value = null
+                    _errorCancelacion.value = error.toUserMessage()
+                }
+        }
+    }
+
+    fun limpiarErrorCancelacion() {
+        _errorCancelacion.value = null
+    }
+
+    private companion object {
+        const val ESTADO_CANCELADO = "Cancelado"
     }
 }

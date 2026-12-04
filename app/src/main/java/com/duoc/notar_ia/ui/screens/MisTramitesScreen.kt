@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duoc.notar_ia.remote.dto.TramiteDto
 import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
@@ -25,8 +26,12 @@ fun MisTramitesScreen(
     onAbrir: (Int) -> Unit = {},
     onVolver: () -> Unit = {}
 ) {
-    var filtro by remember { mutableStateOf("Todos") }
+    var filtro by remember { mutableStateOf("Activos") }
+    var tramiteACancelar by remember { mutableStateOf<TramiteDto?>(null) }
+
     val estado by viewModel.uiState.collectAsState()
+    val cancelandoId by viewModel.cancelandoId.collectAsState()
+    val errorCancelacion by viewModel.errorCancelacion.collectAsState()
 
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(16.dp)
@@ -71,9 +76,19 @@ fun MisTramitesScreen(
                             )
                         }
                     } else {
-                        val estados = listOf("Todos") + actual.data.map { it.estado }.distinct()
+                        // "Activos" y "Todos" siempre están disponibles; el resto
+                        // se agrega según los estados que devuelve Xano.
+                        val estados = (
+                            listOf("Activos", "Todos") +
+                                actual.data.map { it.estado }
+                            ).distinct()
+
                         val filtrados = actual.data.filter {
-                            filtro == "Todos" || it.estado == filtro
+                            when (filtro) {
+                                "Todos" -> true
+                                "Activos" -> it.estado != ESTADO_CANCELADO
+                                else -> it.estado == filtro
+                            }
                         }
 
                         Column(Modifier.fillMaxSize()) {
@@ -104,56 +119,19 @@ fun MisTramitesScreen(
                             ) {
                                 if (filtrados.isEmpty()) {
                                     Text(
-                                        "No hay trámites con estado \"$filtro\".",
+                                        mensajeListaVacia(filtro),
                                         color = TextoClaro,
                                         modifier = Modifier.padding(vertical = 20.dp)
                                     )
                                 } else {
                                     filtrados.forEach { tramite ->
-                                        Card(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 6.dp)
-                                                .clickable { onAbrir(tramite.id) },
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = GrisMedio
-                                            )
-                                        ) {
-                                            Column(Modifier.padding(16.dp)) {
-                                                Text(
-                                                    "Trámite N.º ${tramite.id}",
-                                                    color = Dorado,
-                                                    fontSize = 12.sp
-                                                )
-                                                Text(
-                                                    tramite.nombre,
-                                                    color = TextoClaro,
-                                                    fontSize = 17.sp
-                                                )
-                                                Spacer(Modifier.height(4.dp))
-                                                Text(
-                                                    tramite.categoria,
-                                                    color = TextoClaro,
-                                                    fontSize = 12.sp
-                                                )
-                                                Spacer(Modifier.height(8.dp))
-                                                Text(
-                                                    "Estado: ${tramite.estado}",
-                                                    color = Dorado
-                                                )
-                                                Text(
-                                                    formatearPrecio(tramite.precio),
-                                                    color = TextoClaro,
-                                                    fontSize = 13.sp
-                                                )
-                                                Spacer(Modifier.height(6.dp))
-                                                Text(
-                                                    "Ver detalle →",
-                                                    color = TextoClaro,
-                                                    fontSize = 12.sp
-                                                )
-                                            }
-                                        }
+                                        TarjetaTramite(
+                                            tramite = tramite,
+                                            cancelando = cancelandoId == tramite.id,
+                                            cancelacionHabilitada = cancelandoId == null,
+                                            onAbrir = { onAbrir(tramite.id) },
+                                            onCancelar = { tramiteACancelar = tramite }
+                                        )
                                     }
                                 }
                             }
@@ -163,4 +141,131 @@ fun MisTramitesScreen(
             }
         }
     }
+
+    tramiteACancelar?.let { tramite ->
+        AlertDialog(
+            onDismissRequest = { if (cancelandoId == null) tramiteACancelar = null },
+            title = { Text("Cancelar trámite") },
+            text = {
+                Text(
+                    "¿Cancelar el trámite N.º ${tramite.id} \"${tramite.nombre}\"? " +
+                        "Se mantendrá el historial."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = cancelandoId == null,
+                    onClick = {
+                        viewModel.cancelar(tramite.id)
+                        tramiteACancelar = null
+                    }
+                ) {
+                    Text("Sí, cancelar", color = Dorado)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = cancelandoId == null,
+                    onClick = { tramiteACancelar = null }
+                ) {
+                    Text("Volver")
+                }
+            }
+        )
+    }
+
+    errorCancelacion?.let { mensaje ->
+        AlertDialog(
+            onDismissRequest = viewModel::limpiarErrorCancelacion,
+            title = { Text("No se pudo cancelar") },
+            text = { Text(mensaje) },
+            confirmButton = {
+                TextButton(onClick = viewModel::limpiarErrorCancelacion) {
+                    Text("Aceptar")
+                }
+            }
+        )
+    }
 }
+
+@Composable
+private fun TarjetaTramite(
+    tramite: TramiteDto,
+    cancelando: Boolean,
+    cancelacionHabilitada: Boolean,
+    onAbrir: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clickable { onAbrir() },
+        colors = CardDefaults.cardColors(containerColor = GrisMedio)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                "Trámite N.º ${tramite.id}",
+                color = Dorado,
+                fontSize = 12.sp
+            )
+            Text(
+                tramite.nombre,
+                color = TextoClaro,
+                fontSize = 17.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tramite.categoria,
+                color = TextoClaro,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Estado: ${tramite.estado}",
+                color = Dorado
+            )
+            Text(
+                formatearPrecio(tramite.precio),
+                color = TextoClaro,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Ver detalle →",
+                color = TextoClaro,
+                fontSize = 12.sp
+            )
+
+            if (tramite.estado != ESTADO_CANCELADO) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onCancelar,
+                    enabled = cancelacionHabilitada,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Dorado)
+                ) {
+                    if (cancelando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            color = Dorado,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Cancelando...", fontSize = 12.sp)
+                    } else {
+                        Text("Cancelar", fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun mensajeListaVacia(filtro: String): String = when (filtro) {
+    "Activos" -> "No tienes trámites activos."
+    "Todos" -> "No tienes trámites registrados todavía."
+    else -> "No hay trámites con estado \"$filtro\"."
+}
+
+private const val ESTADO_CANCELADO = "Cancelado"
