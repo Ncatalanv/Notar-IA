@@ -60,6 +60,9 @@ class TramiteRepository(
             api.actualizarTramite(id, ActualizarTramiteRequest(estado = estado))
         }
 
+    suspend fun eliminarTramite(id: Int): Result<Unit> =
+        apiCall { api.eliminarTramite(id) }
+
     suspend fun subirDocumento(
         tramiteId: Int,
         nombreArchivo: String,

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 /**
  * Carga los trámites del usuario autenticado desde Xano y permite cancelarlos.
@@ -26,6 +27,12 @@ class MisTramitesViewModel(
 
     private val _errorCancelacion = MutableStateFlow<String?>(null)
     val errorCancelacion: StateFlow<String?> = _errorCancelacion.asStateFlow()
+
+    private val _eliminandoId = MutableStateFlow<Int?>(null)
+    val eliminandoId: StateFlow<Int?> = _eliminandoId.asStateFlow()
+
+    private val _errorEliminacion = MutableStateFlow<String?>(null)
+    val errorEliminacion: StateFlow<String?> = _errorEliminacion.asStateFlow()
 
     init {
         cargar()
@@ -66,6 +73,42 @@ class MisTramitesViewModel(
     fun limpiarErrorCancelacion() {
         _errorCancelacion.value = null
     }
+
+    /**
+     * Elimina definitivamente un trámite en estado "Pendiente".
+     * Xano borra primero sus registros relacionados y luego el trámite.
+     */
+    fun eliminar(id: Int) {
+        if (_eliminandoId.value != null) return
+
+        viewModelScope.launch {
+            _eliminandoId.value = id
+
+            repository.eliminarTramite(id)
+                .onSuccess {
+                    _eliminandoId.value = null
+                    cargar()
+                }
+                .onFailure { error ->
+                    _eliminandoId.value = null
+                    _errorEliminacion.value = error.mensajeEliminacion()
+                }
+        }
+    }
+
+    fun limpiarErrorEliminacion() {
+        _errorEliminacion.value = null
+    }
+
+    /**
+     * Xano rechaza el borrado si el trámite ya no está en "Pendiente".
+     */
+    private fun Throwable.mensajeEliminacion(): String =
+        if (this is HttpException && code() == 400) {
+            "Solo se pueden eliminar trámites en estado Pendiente."
+        } else {
+            toUserMessage()
+        }
 
     private companion object {
         const val ESTADO_CANCELADO = "Cancelado"

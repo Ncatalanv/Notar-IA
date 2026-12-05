@@ -28,10 +28,15 @@ fun MisTramitesScreen(
 ) {
     var filtro by remember { mutableStateOf("Activos") }
     var tramiteACancelar by remember { mutableStateOf<TramiteDto?>(null) }
+    var tramiteAEliminar by remember { mutableStateOf<TramiteDto?>(null) }
 
     val estado by viewModel.uiState.collectAsState()
     val cancelandoId by viewModel.cancelandoId.collectAsState()
     val errorCancelacion by viewModel.errorCancelacion.collectAsState()
+    val eliminandoId by viewModel.eliminandoId.collectAsState()
+    val errorEliminacion by viewModel.errorEliminacion.collectAsState()
+
+    val accionHabilitada = cancelandoId == null && eliminandoId == null
 
     Column(
         Modifier.fillMaxSize().background(FondoOscuro).padding(16.dp)
@@ -128,9 +133,11 @@ fun MisTramitesScreen(
                                         TarjetaTramite(
                                             tramite = tramite,
                                             cancelando = cancelandoId == tramite.id,
-                                            cancelacionHabilitada = cancelandoId == null,
+                                            eliminando = eliminandoId == tramite.id,
+                                            accionHabilitada = accionHabilitada,
                                             onAbrir = { onAbrir(tramite.id) },
-                                            onCancelar = { tramiteACancelar = tramite }
+                                            onCancelar = { tramiteACancelar = tramite },
+                                            onEliminar = { tramiteAEliminar = tramite }
                                         )
                                     }
                                 }
@@ -144,7 +151,7 @@ fun MisTramitesScreen(
 
     tramiteACancelar?.let { tramite ->
         AlertDialog(
-            onDismissRequest = { if (cancelandoId == null) tramiteACancelar = null },
+            onDismissRequest = { if (accionHabilitada) tramiteACancelar = null },
             title = { Text("Cancelar trámite") },
             text = {
                 Text(
@@ -154,7 +161,7 @@ fun MisTramitesScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = cancelandoId == null,
+                    enabled = accionHabilitada,
                     onClick = {
                         viewModel.cancelar(tramite.id)
                         tramiteACancelar = null
@@ -165,8 +172,40 @@ fun MisTramitesScreen(
             },
             dismissButton = {
                 TextButton(
-                    enabled = cancelandoId == null,
+                    enabled = accionHabilitada,
                     onClick = { tramiteACancelar = null }
+                ) {
+                    Text("Volver")
+                }
+            }
+        )
+    }
+
+    tramiteAEliminar?.let { tramite ->
+        AlertDialog(
+            onDismissRequest = { if (accionHabilitada) tramiteAEliminar = null },
+            title = { Text("Eliminar trámite") },
+            text = {
+                Text(
+                    "¿Eliminar definitivamente el trámite N.º ${tramite.id} " +
+                        "\"${tramite.nombre}\"? Esta acción no se puede deshacer."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = accionHabilitada,
+                    onClick = {
+                        viewModel.eliminar(tramite.id)
+                        tramiteAEliminar = null
+                    }
+                ) {
+                    Text("Sí, eliminar", color = Dorado)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = accionHabilitada,
+                    onClick = { tramiteAEliminar = null }
                 ) {
                     Text("Volver")
                 }
@@ -186,15 +225,30 @@ fun MisTramitesScreen(
             }
         )
     }
+
+    errorEliminacion?.let { mensaje ->
+        AlertDialog(
+            onDismissRequest = viewModel::limpiarErrorEliminacion,
+            title = { Text("No se pudo eliminar") },
+            text = { Text(mensaje) },
+            confirmButton = {
+                TextButton(onClick = viewModel::limpiarErrorEliminacion) {
+                    Text("Aceptar")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun TarjetaTramite(
     tramite: TramiteDto,
     cancelando: Boolean,
-    cancelacionHabilitada: Boolean,
+    eliminando: Boolean,
+    accionHabilitada: Boolean,
     onAbrir: () -> Unit,
-    onCancelar: () -> Unit
+    onCancelar: () -> Unit,
+    onEliminar: () -> Unit
 ) {
     Card(
         Modifier
@@ -237,27 +291,57 @@ private fun TarjetaTramite(
                 fontSize = 12.sp
             )
 
-            if (tramite.estado != ESTADO_CANCELADO) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onCancelar,
-                    enabled = cancelacionHabilitada,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Dorado)
-                ) {
-                    if (cancelando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            color = Dorado,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Cancelando...", fontSize = 12.sp)
-                    } else {
-                        Text("Cancelar", fontSize = 12.sp)
-                    }
+            when (tramite.estado) {
+                ESTADO_PENDIENTE -> {
+                    Spacer(Modifier.height(8.dp))
+                    BotonAccionTramite(
+                        texto = "Eliminar",
+                        textoCargando = "Eliminando...",
+                        cargando = eliminando,
+                        habilitado = accionHabilitada,
+                        onClick = onEliminar
+                    )
+                }
+
+                ESTADO_EN_REVISION -> {
+                    Spacer(Modifier.height(8.dp))
+                    BotonAccionTramite(
+                        texto = "Cancelar",
+                        textoCargando = "Cancelando...",
+                        cargando = cancelando,
+                        habilitado = accionHabilitada,
+                        onClick = onCancelar
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BotonAccionTramite(
+    texto: String,
+    textoCargando: String,
+    cargando: Boolean,
+    habilitado: Boolean,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = habilitado,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Dorado)
+    ) {
+        if (cargando) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = Dorado,
+                strokeWidth = 2.dp
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(textoCargando, fontSize = 12.sp)
+        } else {
+            Text(texto, fontSize = 12.sp)
         }
     }
 }
@@ -268,4 +352,6 @@ private fun mensajeListaVacia(filtro: String): String = when (filtro) {
     else -> "No hay trámites con estado \"$filtro\"."
 }
 
+private const val ESTADO_PENDIENTE = "Pendiente"
+private const val ESTADO_EN_REVISION = "En Revisión"
 private const val ESTADO_CANCELADO = "Cancelado"
