@@ -33,6 +33,7 @@ import com.duoc.notar_ia.ui.screens.CrearTramiteAsistenteScreen
 import com.duoc.notar_ia.ui.screens.DetalleNotariaScreen
 import com.duoc.notar_ia.ui.screens.DetalleTramiteScreen
 import com.duoc.notar_ia.ui.screens.FaceCaptureScreen
+import com.duoc.notar_ia.ui.screens.FirmarDocumentoScreen
 import com.duoc.notar_ia.ui.screens.HomeScreen
 import com.duoc.notar_ia.ui.screens.LoginScreen
 import com.duoc.notar_ia.ui.screens.MisTramitesScreen
@@ -63,6 +64,7 @@ object Routes {
     const val PERFIL = "perfil"
     const val CREAR_TRAMITE = "crear_tramite"
     const val CARGAR_DOCUMENTO = "cargar_documento"
+    const val FIRMAR_DOCUMENTO = "firmar_documento"
     const val TIPO_FIRMA = "tipo_firma"
     const val ANTECEDENTES_LEGALES = "antecedentes_legales"
     const val PAGO_IDENTIDAD = "pago_identidad"
@@ -103,6 +105,9 @@ fun AppNavigation(
                     navController.navigate(Routes.CARGAR_DOCUMENTO)
 
                 FlujoEvento.DocumentoGuardado ->
+                    navController.navigate(Routes.FIRMAR_DOCUMENTO)
+
+                FlujoEvento.DocumentoFirmado ->
                     navController.navigate(Routes.ANTECEDENTES_LEGALES)
 
                 FlujoEvento.AntecedentesGuardados ->
@@ -202,7 +207,18 @@ fun AppNavigation(
         composable(Routes.CARGAR_DOCUMENTO) {
             CargarDocumentoScreen(
                 tramite = flujoEstado.tramiteNombre,
+                tramiteId = flujoEstado.tramiteId ?: 0,
                 onContinuar = flujoViewModel::guardarDocumento
+            )
+        }
+
+        composable(Routes.FIRMAR_DOCUMENTO) {
+            FirmarDocumentoScreen(
+                tramite = flujoEstado.tramiteNombre,
+                tramiteId = flujoEstado.tramiteId ?: 0,
+                nombreDocumento = flujoEstado.nombreDocumento,
+                onFirmado = flujoViewModel::confirmarFirmaDocumento,
+                onVolver = { navController.popBackStack() }
             )
         }
 

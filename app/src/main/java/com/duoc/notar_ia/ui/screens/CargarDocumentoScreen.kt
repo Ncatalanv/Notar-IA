@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.DocumentoFirmadoLocal
 
 /** Obtiene el nombre real del archivo desde el content resolver del sistema. */
 private fun Uri.nombreArchivo(context: Context): String {
@@ -35,6 +36,7 @@ private fun Uri.nombreArchivo(context: Context): String {
 @Composable
 fun CargarDocumentoScreen(
     tramite: String = "",
+    tramiteId: Int = 0,
     onContinuar: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -49,6 +51,9 @@ fun CargarDocumentoScreen(
         if (uri != null) {
             uriSeleccionado = uri
             archivo = uri.nombreArchivo(context)
+            if (tramiteId > 0) {
+                DocumentoFirmadoLocal.copiarDocumento(context, uri, tramiteId, archivo)
+            }
             error = false
         }
     }
@@ -120,6 +125,9 @@ fun CargarDocumentoScreen(
             onValueChange = {
                 archivo = it
                 uriSeleccionado = null
+                if (tramiteId > 0) {
+                    DocumentoFirmadoLocal.eliminarDocumento(context, tramiteId)
+                }
                 error = false
             },
             modifier = Modifier.fillMaxWidth(),

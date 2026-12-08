@@ -24,6 +24,7 @@ data class FlujoTramiteUiState(
     val tramiteNombre: String = "",
     val tramiteCategoria: String = "",
     val tramitePrecio: Double = 0.0,
+    val nombreDocumento: String = "",
     val firma: String = "",
     val metodo: String = "",
     val verificacionRegistrada: Boolean = false,
@@ -40,6 +41,7 @@ sealed interface FlujoEvento {
     data class TramiteCreado(val id: Int) : FlujoEvento
     data object DocumentoGuardado : FlujoEvento
     data object FirmaGuardada : FlujoEvento
+    data object DocumentoFirmado : FlujoEvento
     data object AntecedentesGuardados : FlujoEvento
     data class TramiteEnRevision(val id: Int) : FlujoEvento
 }
@@ -101,7 +103,12 @@ class FlujoTramiteViewModel(
                 urlArchivo = urlSimulada(nombreArchivo),
                 tipo = tipoDocumento(nombreArchivo)
             ).onSuccess {
-                _uiState.update { it.copy(guardando = false) }
+                _uiState.update {
+                    it.copy(
+                        guardando = false,
+                        nombreDocumento = nombreArchivo
+                    )
+                }
                 _eventos.emit(FlujoEvento.DocumentoGuardado)
             }.onFailure { error ->
                 _uiState.update {
@@ -220,6 +227,16 @@ class FlujoTramiteViewModel(
 
     fun limpiarError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    /**
+     * Confirma que el documento ya fue firmado en el dispositivo y avanza
+     * al siguiente paso. La firma no se envía a Xano.
+     */
+    fun confirmarFirmaDocumento() {
+        viewModelScope.launch {
+            _eventos.emit(FlujoEvento.DocumentoFirmado)
+        }
     }
 
     private fun mostrarError(error: Throwable?) {
