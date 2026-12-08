@@ -171,6 +171,7 @@ Las rutas están definidas en `ui/navigation/AppNavigation.kt` (`object Routes`)
 | `crear_tramite` | `CrearTramiteAsistenteScreen` | Asistente para quien no sabe qué trámite necesita |
 | `tipo_firma` | `TipoFirmaMetodoScreen` | Tipo de firma y método (`POST /crear_firma`) |
 | `cargar_documento` | `CargarDocumentoScreen` | Documento del trámite (`POST /subir_documento`) |
+| `firmar_documento` | `FirmarDocumentoScreen` | Firma de demostración sobre el documento (local, sin Xano) |
 | `antecedentes_legales` | `AntecedentesLegalesScreen` | Antecedentes legales (`POST /crear_antecedentes`) |
 | `pago_identidad` | `PagoIdentidadScreen` | Verificación, pago y cierre (`POST /crear_verificacion`, `POST /crear_pago`, `PATCH /actualizar_tramite/{id}`) |
 | `face_capture` | `FaceCaptureScreen` | Captura de rostro con cámara |
@@ -201,15 +202,30 @@ El catálogo del inicio permite elegir un trámite y comenzar directamente el fl
 1. Al elegir un trámite se crea en Xano con estado **Pendiente** (`POST /crear_tramite`).
 2. Se guarda el tipo de firma y el método (`POST /crear_firma`).
 3. Se guarda el documento (`POST /subir_documento`).
-4. Se guardan los antecedentes legales (`POST /crear_antecedentes`).
-5. Al confirmar el pago se registra la verificación de identidad sin foto (`POST /crear_verificacion`), se crea el pago (`POST /crear_pago`) y el trámite pasa a **En Revisión** (`PATCH /actualizar_tramite/{id}`).
-6. La app navega al detalle del trámite recién creado (`GET /obtener_tramite/{id}`).
+4. El cliente dibuja su firma sobre el documento en la pantalla **Firmar documento**. La firma es obligatoria para continuar y se guarda solo en el dispositivo (no se envía a Xano).
+5. Se guardan los antecedentes legales (`POST /crear_antecedentes`).
+6. Al confirmar el pago se registra la verificación de identidad sin foto (`POST /crear_verificacion`), se crea el pago (`POST /crear_pago`) y el trámite pasa a **En Revisión** (`PATCH /actualizar_tramite/{id}`).
+7. La app navega al detalle del trámite recién creado (`GET /obtener_tramite/{id}`).
 
 > **Documento simulado:** por ahora Xano recibe el nombre del archivo y una URL simulada (`https://simulado.notar-ia.local/documentos/...`). La subida real del archivo queda pendiente.
 
 > **Verificación sin foto:** se envía `verificado = true` y `foto_url = null`; no se almacena evidencia visual.
 
 > La notaría se muestra solo como información; el trámite no se asocia a una notaría en Xano.
+
+### Firma de demostración (local)
+
+La pantalla `FirmarDocumentoScreen` permite que el cliente dibuje su firma sobre el documento cargado:
+
+- **Vista previa:** las imágenes se muestran tal cual y los PDF se renderizan con `PdfRenderer` (primera página, sin librerías externas). Si el formato no es compatible, se muestra un recuadro con el nombre del documento.
+- **Firma:** zona de dibujo con el dedo (`Canvas` + `detectDragGestures`), con botones **Limpiar** y **Firmar documento**.
+- **Obligatoria:** no se puede continuar sin dibujar la firma; no existe la opción “firmar después”.
+- **Almacenamiento local:** se guardan dos PNG en el almacenamiento interno de la app, asociados al ID del trámite:
+  - `firmas/tramite_{id}_firma.png`: firma sola, usada como miniatura en **Mis trámites**.
+  - `firmas/tramite_{id}_firmado.png`: documento con la firma superpuesta, mostrado en el detalle.
+- **Sin cambios en Xano:** la tabla `firma` sigue guardando solo `tipo_firma` y `metodo`. La imagen no se sube al servidor.
+
+> **Aviso visible en la app:** *“Firma de demostración, sin validez legal. Se guarda solo en este dispositivo.”* No es una firma electrónica avanzada (Ley 19.799). Los archivos locales se pierden al reinstalar la app o cambiar de dispositivo.
 
 ### Detalle completo del trámite
 
@@ -248,6 +264,7 @@ Las acciones dependen del estado del trámite:
 - Por ahora se asume lunes a viernes; sábado y domingo se muestran como **Cerrado**.
 - El estado se actualiza cada minuto mientras la pantalla está visible.
 - La ubicación se muestra en texto usando `direccion` y `comuna`.
+- La app no solicita ubicación GPS: el modelo es 100% remoto y la notaría se muestra solo como información.
 
 ---
 
@@ -263,6 +280,11 @@ Las acciones dependen del estado del trámite:
 - Uso: `rememberLauncherForActivityResult(ActivityResultContracts.GetContent())` con `launch("*/*")`.
 - Obtiene el nombre real del archivo con `ContentResolver` + `OpenableColumns.DISPLAY_NAME`.
 - La tarjeta y un botón permiten abrir el explorador del sistema; el campo manual sigue disponible como alternativa.
+
+### 3. Firma en pantalla (`FirmarDocumentoScreen.kt`)
+- Uso: `Canvas` de Compose con `detectDragGestures` para dibujar la firma con el dedo.
+- Vista previa del documento con `PdfRenderer` (PDF, primera página) o `BitmapFactory` (imágenes).
+- Guarda PNG en el almacenamiento interno; no requiere permisos adicionales.
 
 ### Permisos declarados en `AndroidManifest.xml`
 
