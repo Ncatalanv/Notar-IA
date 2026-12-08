@@ -1,15 +1,22 @@
 package com.duoc.notar_ia.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,9 +24,12 @@ import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.DocumentoFirmadoLocal
 import com.duoc.notar_ia.utils.formatearPrecio
 import com.duoc.notar_ia.viewmodel.DetalleTramiteUi
 import com.duoc.notar_ia.viewmodel.DetalleTramiteViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -73,6 +83,15 @@ private fun DetalleTramiteContenido(
     onVolver: () -> Unit
 ) {
     val tramite = detalle.tramite
+    val context = LocalContext.current
+    val documentoFirmado by produceState<android.graphics.Bitmap?>(
+        initialValue = null,
+        tramite.id
+    ) {
+        value = withContext(Dispatchers.IO) {
+            DocumentoFirmadoLocal.cargarDocumentoFirmado(context, tramite.id)
+        }
+    }
 
     Column(
         Modifier
@@ -150,6 +169,31 @@ private fun DetalleTramiteContenido(
                 CampoDetalle("Tipo de firma", firma.tipoFirma)
                 CampoDetalle("Método", firma.metodo)
                 Text("Fecha: ${formatearFecha(firma.createdAt)}", color = TextoClaro, fontSize = 13.sp)
+            }
+
+            documentoFirmado?.let { imagen ->
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Documento firmado (demostración)",
+                    color = Dorado,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                Image(
+                    bitmap = imagen.asImageBitmap(),
+                    contentDescription = "Documento con la firma del cliente",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Firma de demostración, sin validez legal. Se guarda solo en este dispositivo.",
+                    color = TextoClaro,
+                    fontSize = 11.sp
+                )
             }
         }
 

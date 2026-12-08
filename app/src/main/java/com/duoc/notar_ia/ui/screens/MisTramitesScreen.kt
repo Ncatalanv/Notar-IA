@@ -3,13 +3,20 @@ package com.duoc.notar_ia.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duoc.notar_ia.remote.dto.TramiteDto
@@ -17,8 +24,11 @@ import com.duoc.notar_ia.ui.common.PantallaCargando
 import com.duoc.notar_ia.ui.common.PantallaError
 import com.duoc.notar_ia.ui.common.UiState
 import com.duoc.notar_ia.ui.theme.*
+import com.duoc.notar_ia.utils.DocumentoFirmadoLocal
 import com.duoc.notar_ia.utils.formatearPrecio
 import com.duoc.notar_ia.viewmodel.MisTramitesViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MisTramitesScreen(
@@ -284,6 +294,7 @@ private fun TarjetaTramite(
                 color = TextoClaro,
                 fontSize = 13.sp
             )
+            MiniaturaFirma(tramite.id)
             Spacer(Modifier.height(6.dp))
             Text(
                 "Ver detalle →",
@@ -343,6 +354,33 @@ private fun BotonAccionTramite(
         } else {
             Text(texto, fontSize = 12.sp)
         }
+    }
+}
+
+@Composable
+private fun MiniaturaFirma(tramiteId: Int) {
+    val context = LocalContext.current
+    val firma by produceState<android.graphics.Bitmap?>(initialValue = null, tramiteId) {
+        value = withContext(Dispatchers.IO) {
+            DocumentoFirmadoLocal.cargarMiniaturaFirma(context, tramiteId)
+        }
+    }
+
+    val imagen = firma ?: return
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            bitmap = imagen.asImageBitmap(),
+            contentDescription = "Firma de demostración",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .height(40.dp)
+                .widthIn(max = 120.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.White)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("Firmado (demo)", color = Dorado, fontSize = 11.sp)
     }
 }
 
